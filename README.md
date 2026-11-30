@@ -1,8 +1,10 @@
-# Dynamic Arrest Follows Assembly on a Temperature-Scaled Common Clock in an Elastin-like Polypeptide
+# Dynamic arrest follows assembly on a temperature-scaled common clock in an elastin-like polypeptide
 
-Everything needed to reproduce the PNAS submission: the reduced experimental
-data, the analysis code that turns it into every data-derived figure, and the
-LaTeX sources for the manuscript, the SI Appendix and the cover letter.
+Everything needed to reproduce the Nature Communications submission: the
+reduced experimental data, the analysis code that turns it into every
+data-derived figure, the beamline-side code that produced the reduced data,
+and the LaTeX sources for the manuscript, the Supplementary Information and
+the cover letter.
 
 The measurement is small-angle X-ray photon correlation spectroscopy (SA-XPCS)
 at APS beamline **8-ID-I**, October 2021 (beamtime 2021-3): four loadings of
@@ -14,9 +16,10 @@ fractions at five length scales; averaging the same frames gives I(Q).
 make env        # create the conda environment, once
 make figures    # regenerate every data-derived figure from the reduced data
 make papers     # compile main.pdf, si.pdf, cover_letter.pdf into manuscript/build/
+make submission # standalone LaTeX sources with embedded references and figures, as one zip
 make all        # figures + papers
 make check      # report undefined citations / references / missing figures
-make robustness # recompute the robustness numbers of SI sections 4.3 and 6.2 (no figure)
+make robustness # recompute the robustness numbers of Supplementary Notes 4.3 and 6.2 (no figure)
 make clean      # remove LaTeX aux files, keep the PDFs
 ```
 
@@ -33,15 +36,15 @@ directories on `TEXINPUTS`.
 | Fig. 1 | `manuscript/figures/Setup.pdf` | not generated: the approved illustrator schematic | -- |
 | Fig. 2 | `analysis/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf` | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | `data_2021-3/` |
 | Fig. 3 | `analysis/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf` | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | `data_2021-3/` |
-| Fig. S1 | (a) typeset in `si.tex`; (b) `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
-| Fig. S2 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |
-| Fig. S3 | `analysis/Rad_Dam_Check/FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | `Rad_Dam_Check/cluster_results/`, `Pind_calibration.csv` |
-| Figs. S4-S7 | `analysis/SAXPCS_8id/FigureS7_Temperature_2800.pdf` to `FigureS10_Temperature_2875.pdf`, one per temperature | `temperature_series_2021-3.py` | `data_2021-3/` |
-| Fig. S8 | `analysis/SAXPCS_8id/FigureS12_Fast_Mode.pdf` | `temperature_series_2021-3.py` | `data_2021-3/` |
-| Fig. S9 | `analysis/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
+| Supplementary Fig. 1 | (a) typeset in `si.tex`; (b) `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
+| Supplementary Fig. 2 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |
+| Supplementary Fig. 3 | `analysis/Rad_Dam_Check/FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | `Rad_Dam_Check/cluster_results/`, `Pind_calibration.csv` |
+| Supplementary Figs. 4-7 | `analysis/SAXPCS_8id/FigureS7_Temperature_2800.pdf` to `FigureS10_Temperature_2875.pdf`, one per temperature | `temperature_series_2021-3.py` | `data_2021-3/` |
+| Supplementary Fig. 8 | `analysis/SAXPCS_8id/FigureS12_Fast_Mode.pdf` | `temperature_series_2021-3.py` | `data_2021-3/` |
+| Supplementary Fig. 9 | `analysis/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 
-Fig. 2 is the top row of Fig. S6: the same 28.50 °C fits, drawn twice by one
-script. Every correlation-function fit behind Figs. 2, 3 and S4-S9 is Equation
+Fig. 2 is the top row of Supplementary Fig. 6: the same 28.50 °C fits, drawn twice by one
+script. Every correlation-function fit behind Figs. 2 and 3 and Supplementary Figs. 4-9 is Equation
 2 of the main text, fitted by one function, `fit_seeded()` in
 `analysis/SAXPCS_8id/xpcs_fit.py`, in both figure scripts.
 
@@ -49,11 +52,11 @@ Some numbers in the text come from scripts that print them rather than draw:
 
 | Script | Prints | Run by |
 |---|---|---|
-| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in SI section 6: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same clock, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, and the bond number N from published calorimetric enthalpies, scaled to 30 repeats with the chain-length dependence read from Girotti et al. 2004, Fig. 4 (SI section 6.6) | `make figures` |
-| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (SI sections 4.3 and 6.2); about six minutes | `make robustness` |
+| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Note 6: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same clock, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, and the bond number N from published calorimetric enthalpies, scaled to 30 repeats with the chain-length dependence read from Girotti et al. 2004, Fig. 4 (Supplementary Note 6.6) | `make figures` |
+| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 4.3 and 6.2); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
-| `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Fig. S3 | `make figures` |
+| `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
 | `analysis/Rad_Dam_Check/Flux_Cal.py` | the raw flux for the recorded PIN-diode reading | by hand |
 
 ## Code structure
@@ -70,23 +73,24 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   ├── SAXPCS_8id/       the 2021-3 temperature series
 │   │   ├── data_2021-3/                  committed reduced data (127 MB): 85 averaged NeXus files
 │   │   │                                 and trace_2021-3.csv, one row per acquisition
-│   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Figs. S4-S8
-│   │   ├── arrest_vs_temperature.py      figure script: Fig. 3, Fig. S9
-│   │   ├── calibration_figure.py         figure script: Fig. S2
+│   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Supplementary Figs. 4-8
+│   │   ├── arrest_vs_temperature.py      figure script: Fig. 3, Supplementary Fig. 9
+│   │   ├── calibration_figure.py         figure script: Supplementary Fig. 2
 │   │   ├── general_model_check.py        robustness numbers, no figure
 │   │   ├── contrast_2021-3.py            speckle contrast, no figure
 │   │   ├── xpcs_fit.py       shared: Equation 2, the seeded fit, beta from the static standard
 │   │   ├── series_2021_3.py  shared: the t_w clock and the absolute, background-subtracted I(Q)
 │   │   ├── nexus_read.py     shared: readers for the averaged NeXus files
 │   │   ├── abs_xsec.py       shared: the ion-chamber calibration to absolute intensity (mm^-1)
-│   │   ├── reduce_babnigg202110.py, nexus_convert_babnigg202110.py,
+│   │   ├── reduce_babnigg202110.py, average_ranges.py, nexus_convert_babnigg202110.py,
 │   │   │   restore_dx_metadata_2021-3.py, make_qmap_babnigg202110.py,
-│   │   │   sweep_stuck_pixels_2021-3.py, run_ and stop_babnigg202110_correlations.sh
-│   │   │                     beamline-side provenance, never run by make (see below)
+│   │   │   sweep_stuck_pixels_2021-3.py, run_ and stop_babnigg202110_correlations.sh,
+│   │   │   run_empties_correlations_2021-3.sh
+│   │   │                     beamline-side code that produced data_2021-3/, never run by make (see below)
 │   │   ├── *_manifest.csv, nexus_manual.txt   records of the NeXus conversion
 │   │   └── Figure*.pdf       the generated figures
 │   └── Rad_Dam_Check/        the flux-dependence control; see its README.md
-│       ├── g2_SAXPCS_Rad_Cali.py   figure script: Fig. S3
+│       ├── g2_SAXPCS_Rad_Cali.py   figure script: Supplementary Fig. 3
 │       ├── Flux_Cal.py             PIN-diode current to photon flux
 │       ├── Pind_calibration.csv, PINdiode_Calibration_DP00429_2024-02-01.pdf
 │       └── cluster_results/        the four committed result files, E0171-E0174
@@ -94,13 +98,15 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   ├── main.tex, si.tex, cover_letter.tex, cover_letter_header.tex
 │   ├── reference.bib
 │   ├── figures/          artwork that is not generated: Setup.pdf (Fig. 1),
-│   │                     FigureS1b_SDS_PAGE.png (Fig. S1b), anl.png (letterhead logo);
+│   │                     FigureS1b_SDS_PAGE.png (Supplementary Fig. 1b), anl.png (letterhead logo);
 │   │                     the other three images are not used by the current documents
 │   ├── build/            main.pdf, si.pdf and cover_letter.pdf, tracked; aux files, ignored
-│   └── texmf/            vendored achemso and captdef, so the build needs no root install
+│   └── texmf/            vendored naturemag.bst, captdef and achemso, so the build needs no root install
 └── tools/
     ├── check_refs.py     checks every cited reference against CrossRef
-    └── pdf_comments.py   matches exported PDF review comments to the text they mark
+    ├── pdf_comments.py   matches exported PDF review comments to the text they mark
+    └── package_submission.py  make submission: main.tex and si.tex with references and
+                          cross-document numbers inlined, plus their figures, in one zip
 ```
 
 `data_2021-3/` holds the group averages of the four loadings and their 6 °C
@@ -122,14 +128,15 @@ login logs carried over from the acquisition account; nothing here uses them.
     --> nexus_convert_babnigg202110.py, restore_dx_metadata_2021-3.py
 /gdata/s8id-dmdtn/2021-3/babnigg202110_nexus   NeXus metadata
     --> make_qmap_babnigg202110.py, sweep_stuck_pixels_2021-3.py     the q-map and its mask
-    --> boost_corr_bin (run_babnigg202110_correlations.sh)          one result per acquisition
-    --> reduce_babnigg202110.py      groups of 100 acquisitions, two outlier cuts
+    --> boost_corr_bin (run_babnigg202110_correlations.sh; the backgrounds:
+        run_empties_correlations_2021-3.sh)                         one result per acquisition
+    --> reduce_babnigg202110.py + average_ranges.py   groups of 100 acquisitions, two outlier cuts
 analysis/SAXPCS_8id/data_2021-3/               committed; everything below runs from here
-    --> temperature_series_2021-3.py  --> Fig. 2, Figs. S4-S8
-    --> arrest_vs_temperature.py      --> Fig. 3, Fig. S9
+    --> temperature_series_2021-3.py  --> Fig. 2, Supplementary Figs. 4-8
+    --> arrest_vs_temperature.py      --> Fig. 3, Supplementary Fig. 9
     --> general_model_check.py, contrast_2021-3.py  --> numbers on stdout
-abs_xsec.py constants                 --> calibration_figure.py   --> Fig. S2
-analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Fig. S3
+abs_xsec.py constants                 --> calibration_figure.py   --> Supplementary Fig. 2
+analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Supplementary Fig. 3
 manuscript/*.tex and the figures above --> make papers --> manuscript/build/*.pdf
 ```
 
@@ -142,7 +149,7 @@ directory, and it reads and writes next to itself.
 
 ## How the figures are computed
 
-The analysis choices, and where each lives in the code. The SI Appendix gives
+The analysis choices, and where each lives in the code. The Supplementary Information gives
 the evidence for them; the numbers quoted here are ones the scripts print.
 
 **The waiting-time clock** (`series_2021_3.py`). t_w = 0 is the first
@@ -156,7 +163,7 @@ instead would put the first group at about 6 s rather than about 300 s, more
 than a decade early on the logarithmic axes of Fig. 3, and would bias T_s low. Groups
 that start before t_w = 0 belong to the ramp and are not fitted.
 
-**Absolute intensity** (`abs_xsec.py`; SI section 3). I_abs(Q) = N_frames /
+**Absolute intensity** (`abs_xsec.py`; Supplementary Note 3). I_abs(Q) = N_frames /
 (t_exp F T L dOmega) x I(Q), following Sheyfer et al., Phys. Rev. Lett. 125,
 125504 (2020), Eq. S1, with I(Q) in photons per pixel per frame, t_exp = 2 s,
 L = 2 mm and dOmega = (76 um / 7.8 m)^2. Each averaged file carries the mean
@@ -167,14 +174,14 @@ seven of eight attenuation points (the unattenuated point lies off the line
 the others define); T is the ratio of the two chambers divided by the
 transmission of the air path between them, 0.8679 +/- 0.0009. The calibration
 was recorded in a separate beamtime on the same ion chambers; its eight points
-are constants of `abs_xsec.py` and are drawn in Fig. S2. Lengths are in
+are constants of `abs_xsec.py` and are drawn in Supplementary Fig. 2. Lengths are in
 millimetres, so every absolute axis is in mm^-1, ten times smaller than the
 cm^-1 the literature more often quotes. The implementation reproduces the
 original beamline notebooks (not in this repository) to 2% when the thickness
 is set to their 1 mm.
 
 **Background subtraction** (`series_2021_3.py`, `temperature_series_2021-3.py`;
-SI section 6.2). The empty cell E0411 is subtracted on the absolute scale with
+Supplementary Note 6.2). The empty cell E0411 is subtracted on the absolute scale with
 the coefficient `BG_COEF` = 0.80. Six candidate background measurements exist,
 and their beamline labels do not reliably say what was in the cell, so the
 choice rests on the monitors and on I(Q): E0411 is the only one with material
@@ -197,8 +204,8 @@ the points sit on the edge of the beamstop shadow. Loading D8 was measured at
 (H0402, the first of the beamtime) still holds undissolved material, so D8's
 reference is the later one, H0403.
 
-**Speckle contrast** (`xpcs_fit.measure_beta()`, `contrast_2021-3.py`; SI
-section 6.2). beta is a property of the beam and the detector, so it is
+**Speckle contrast** (`xpcs_fit.measure_beta()`, `contrast_2021-3.py`; Supplementary
+Note 6.2). beta is a property of the beam and the detector, so it is
 measured once and held fixed in every fit. The correlation function of a
 static sample is flat at 1 + beta. On the static standard B0005 (NIST glassy
 carbon) the flat level is taken in every Q bin, and beta = 0.141 is the
@@ -210,7 +217,7 @@ pixel at 0.0214 A^-1. One scalar serves every bin and every group, because
 inside the plateau the bin-to-bin scatter is noise that a per-bin beta would
 feed into f.
 
-**The correlation-function fit** (`xpcs_fit.py`; SI sections 4.1-4.3 and 6.3).
+**The correlation-function fit** (`xpcs_fit.py`; Supplementary Notes 4.1-4.3 and 6.3).
 Equation 2 is fitted to the five lowest dynamic Q bins, 0.00359-0.00756 A^-1
 (175-83 nm); above them the intensity has fallen by more than an order of
 magnitude and g2 is dominated by counting noise. Within a group, f and
@@ -252,7 +259,7 @@ triangles. The script prints the RTD range of each ~20 C reference
 each isothermal experiment) and the number of groups at the target and fitted.
 
 **The temperature collapse and the SAXS on the same clock**
-(`arrest_vs_temperature.py`; SI section 6.5). f at the lowest Q of all 34
+(`arrest_vs_temperature.py`; Supplementary Note 6.5). f at the lowest Q of all 34
 groups is fitted with one master curve, f = A / [1 + (X/X_c)^n] with
 X = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
 at 0.01. T0 = 28.00 °C is a convention: exp[(T - T0)/T_s] factorises, so T0
@@ -283,6 +290,13 @@ monitors and low-Q intensity) and `analysis/Rad_Dam_Check/cluster_results/`.
 **`make figures` and `make papers` therefore run from a clone of this
 repository alone** -- no beamline account, no network, no raw data.
 
+The Makefile runs every script with one BLAS thread and `MKL_CBWR=COMPATIBLE`.
+Some groups sit in flat minima of the two-mode fit, and without those settings
+their f, reduced chi^2 and D0 move in the third digit from one run to the next
+(for example f = 0.888 to 0.905 in the last 28.00 °C group); T_s and the
+half-arrest times do not move. Run a script by hand with the same environment
+variables to get the same numbers.
+
 ### Code that reads outside this repository
 
 These scripts document how the committed data were produced. None of them is
@@ -299,7 +313,9 @@ and `boost_corr`.
 | `analysis/SAXPCS_8id/make_qmap_babnigg202110.py` | the same pair, the detector blemish map and the pySimpleMask source under `/home/beams*/8IDIUSER` |
 | `analysis/SAXPCS_8id/sweep_stuck_pixels_2021-3.py` | the NeXus tree |
 | `analysis/SAXPCS_8id/run_babnigg202110_correlations.sh`, `stop_babnigg202110_correlations.sh` | the NeXus tree; drive `boost_corr_bin` on a GPU host |
-| `analysis/SAXPCS_8id/reduce_babnigg202110.py` | `/gdata/s8id-dmdtn/2021-3/babnigg202110_nexus/reprocess_results`, the per-acquisition results `data_2021-3/` is averaged from. It also imports `average_ranges.py`, which is not part of this repository and which uses `analysis/common/utils.py`. |
+| `analysis/SAXPCS_8id/run_empties_correlations_2021-3.sh` | the NeXus tree; the `boost_corr_bin` run of the six candidate backgrounds, copied verbatim from `correlation_run_empties/run.sh` there |
+| `analysis/SAXPCS_8id/reduce_babnigg202110.py` | `/gdata/s8id-dmdtn/2021-3/babnigg202110_nexus/reprocess_results`, the per-acquisition results `data_2021-3/` is averaged from. It averages through `average_ranges.py`, which uses `analysis/common/utils.py`. |
+| `analysis/SAXPCS_8id/average_ranges.py` | the same `reprocess_results`; `reduce_babnigg202110.py` points it there |
 
 All paths are hard-coded at the top of each script. Every other script anchors
 its input and output on its own directory and runs from any working directory.
@@ -340,7 +356,11 @@ its q ring in every scan prefix of the beamtime.
 **Correlation** (`run_babnigg202110_correlations.sh`). `boost_corr_bin`,
 multi-tau, one GPU per process, with `--crop-ratio-threshold 0.5` (the default
 of 1.0 crops whenever any pixel is masked, which returns all-NaN g2 for these
-data) and `-w`, which overwrites a result in place.
+data) and `-w`, which overwrites a result in place. The six candidate
+backgrounds were correlated separately (`run_empties_correlations_2021-3.sh`)
+against `..._CrossRm.hdf`, the q-map before the second stuck pixel was masked;
+the two maps share every q value and bin edge, and that pixel lies at
+Q = 0.0214 A^-1, outside the fitted bins and the low-Q band.
 
 **Reduction** (`reduce_babnigg202110.py`). Writes `trace_2021-3.csv`, one row
 per acquisition with its start time, zone-3 RTD reading and setpoint, both ion
@@ -351,13 +371,27 @@ earliest group of each run replaced by its first 20 ramp acquisitions (the
 averaged); each 6 °C reference and the static standard, averaged whole; and,
 with the argument `empties`, the six candidate backgrounds. Run both calls
 after a reprocessing. Every group passes two
-outlier cuts (SI section 5.3). The first, `outlier_removal()` in
+outlier cuts (Supplementary Note 5.3). The first, `outlier_removal()` in
 `common/utils.py`, compares the shape of each acquisition's g2, g2
 uncertainty and log I(Q) with the rest of the group by cosine similarity and
 drops the least similar 5% on each. The second, in `average_ranges.py`, drops
 an acquisition whose mean I(Q) over 0.004-0.008 A^-1 exceeds the group median
 by more than three robust standard deviations: a transient scatterer that the
 shape score misses.
+
+`average_ranges.py` is the reduction module of the companion repository
+(PubCode-2021-IDPP-Reversibility, `analysis/SAXPCS_8id/average_ranges.py` at
+commit 1dce2ec, MD5 80ee217f94330daed65add6f069c8cbe), copied here unchanged
+on 29 Nov 2026 from `/home/8-id-i/QZ/Papers/`. It left this repository on
+28 Oct 2026, and `reduce_babnigg202110.py` imports it from its own directory,
+so a copy sat there when that script rebuilt `data_2021-3/` in November. This
+is the copy that provides every function and constant the script calls (the
+older `Archive/New/XPCS/average_ranges.py` does not); it was not rerun or
+byte-compared against the one that ran. Its own `prefix`, `FILE_RANGES` and
+`main()` describe the companion's 2022-1 data; `reduce_babnigg202110.py`
+replaces `prefix` and `out_dir` and calls only `process_group()`, so do not
+run `average_ranges.py` on its own. Each averaged file lists the acquisitions
+that survived both cuts in `/xpcs/average/file_list`.
 
 ### Where the 8-ID-I data live
 
@@ -372,8 +406,9 @@ shape score misses.
 No data file is modified by producing a figure. The figure and number scripts
 and the modules they import open every data file read-only. The scripts that
 write (`make_qmap_babnigg202110.py`, `nexus_convert_babnigg202110.py`,
-`restore_dx_metadata_2021-3.py --apply` and `reduce_babnigg202110.py`) write
-to beamline storage or rebuild `data_2021-3/`, and `make` never runs them.
+`restore_dx_metadata_2021-3.py --apply` and `reduce_babnigg202110.py` through
+`average_ranges.py`) write to beamline storage or rebuild `data_2021-3/`, and
+`make` never runs them.
 
 Nothing is rescaled between the calibration and the plot. `abs_xsec_coef()` is
 built from millimetres, so every absolute intensity axis in this work is
@@ -382,7 +417,12 @@ quotes cm⁻¹, which is ten times larger.)
 
 ## Submission target
 
-PNAS Research Report, Direct Submission (`PNAS_author_guide.pdf`): preferred
-length six pages, about 4,000 words, 50 references and four medium figures;
-abstract at most 250 words; significance statement at most 120 words; at least
-three keywords; SI Appendix as a single PDF.
+Nature Communications Article. The journal's formatting guide
+(<https://www.nature.com/documents/ncomms-formatting-instructions.pdf>) sets a
+title of at most 15 words, an abstract of at most 150 words with no references
+or abbreviations, a main text of at most 6,000 words (figure legends and
+Methods excluded), up to 10 display items, legends of up to 350 words and at
+most 70 references; Results and Methods carry unnumbered subheadings of at
+most 60 characters, and the Data and Code availability statements are separate
+sections. Initial submissions may be in any reasonable format. If Nature
+Communications declines, the fallback is Science Advances.

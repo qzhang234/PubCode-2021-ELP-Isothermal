@@ -3,9 +3,10 @@
 #   make env        create the conda environment (once)
 #   make figures    regenerate every data-derived figure in analysis/
 #   make papers     compile main.pdf, si.pdf, cover_letter.pdf into manuscript/build/
+#   make submission package standalone journal LaTeX sources with embedded references
 #   make all        figures + papers
 #   make check      report undefined citations / references / missing figures
-#   make robustness recompute the robustness numbers of SI sections 4.3 and 6.2 (no figure)
+#   make robustness recompute the robustness numbers of the Supplementary Notes (no figure)
 #   make clean      remove LaTeX aux files (keeps the PDFs)
 #
 # Figure 1 (Setup.pdf) is the approved illustrator schematic and is NOT
@@ -23,16 +24,25 @@ BUILD := $(MS)/build
 CONDA_ENV := env-2021-LLDP
 PY        := conda run --no-capture-output -n $(CONDA_ENV) python
 
-# achemso (ACS/Nano Letters class) and captdef are not in the system TeX Live,
-# so they live in a repo-local texmf tree -- this keeps the build self-contained.
+# Vendored TeX files, so the build needs no root install: naturemag.bst (the
+# Nature bibliography style of main.tex and si.tex; missing from older TeX Live
+# installs such as Kouga's 2020), captdef.sty for the cover letter, and the
+# achemso class of the earlier ACS layout.
 export TEXMFHOME := $(MS)/texmf
 # Bare figure names in the .tex resolve through here; that is what lets the
 # manuscript keep short names while the files live under analysis/.
 export TEXINPUTS := .:$(MS)/figures:$(ANA)/SAXPCS_8id:$(ANA)/Rad_Dam_Check:
-# $(BUILD) must be on BIBINPUTS: achemso writes a control file (acs-main.bib)
-# next to the .aux, and BibTeX aborts all databases if it cannot open it.
 export BIBINPUTS := .:$(MS):$(BUILD):
 export MPLBACKEND := Agg
+# Repeatable fits.  Some groups sit in flat minima of the two-mode fit, and a
+# multithreaded or alignment-dependent BLAS moves their f, chi^2 and D0 in the
+# third digit from one run to the next.  One thread and MKL's conditional
+# numerical reproducibility make every run of a script return the same numbers
+# on a given machine (MKL is what conda-forge resolves on Windows).
+export OMP_NUM_THREADS := 1
+export MKL_NUM_THREADS := 1
+export OPENBLAS_NUM_THREADS := 1
+export MKL_CBWR := COMPATIBLE
 
 # --- data-derived figures: script -> outputs --------------------------------
 # The file names keep an earlier numbering; the printed numbers come from the
@@ -64,7 +74,7 @@ NEXUS     := $(ANA)/SAXPCS_8id/nexus_read.py
 # temperature-series scripts.
 SERIES    := $(ANA)/SAXPCS_8id/series_2021_3.py
 
-.PHONY: all figures papers main si cover check robustness clean distclean env
+.PHONY: all figures papers submission main si cover check robustness clean distclean env
 
 all: figures papers
 
@@ -91,7 +101,7 @@ $(F_ARREST) &: $(ANA)/SAXPCS_8id/arrest_vs_temperature.py $(ANA)/SAXPCS_8id/abs_
 $(F_CALIB): $(ANA)/SAXPCS_8id/calibration_figure.py $(ANA)/SAXPCS_8id/abs_xsec.py $(COMMON)
 	cd $(ANA)/SAXPCS_8id && $(PY) calibration_figure.py
 
-$(F_RAD): $(ANA)/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py $(ANA)/Rad_Dam_Check/Flux_Cal.py $(RAD_DATA) $(COMMON)
+$(F_RAD): $(ANA)/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py $(ANA)/Rad_Dam_Check/Pind_calibration.csv $(RAD_DATA) $(COMMON)
 	cd $(ANA)/Rad_Dam_Check && $(PY) g2_SAXPCS_Rad_Cali.py
 
 # --- documents --------------------------------------------------------------
@@ -125,6 +135,9 @@ papers: $(FIGURES) $(MS)/main.tex $(MS)/si.tex $(MS)/reference.bib \
 	$(call compile,si)
 	$(call compile,cover_letter)
 
+submission: papers
+	$(PY) "$(ROOT)/tools/package_submission.py"
+
 main: $(FIGURES) $(MS)/main.tex $(MS)/reference.bib
 	$(call compile,main)
 
@@ -150,12 +163,12 @@ check:
 	@grep -hE "No file|not found" $(BUILD)/*.log 2>/dev/null | grep -iE '\.pdf|\.png' || true
 	@echo "== done (no lines under a heading means clean) =="
 
-# --- the robustness check of SI sections 4.3 and 6.2 ------------------------
+# --- the robustness check of Supplementary Notes 4.3 and 6.2 -----------------
 # Numbers only; this one draws nothing, so it is a prerequisite of nothing and
 # `make all` does not run it.  It refits all 34 groups five ways (listed in its
-# docstring) and takes about six minutes.  Run it when SI section 4.3
-# or 6.2 is rewritten or the 2021-3 data are reprocessed, and paste its output
-# into those sections.
+# docstring) and takes about six minutes.  Run it when those Supplementary
+# Notes are rewritten or the 2021-3 data are reprocessed, and paste its output
+# into them.
 robustness:
 	cd $(ANA)/SAXPCS_8id && $(PY) general_model_check.py
 

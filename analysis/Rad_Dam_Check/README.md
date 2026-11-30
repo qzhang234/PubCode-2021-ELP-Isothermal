@@ -1,6 +1,6 @@
 # Radiation-damage / flux-dependence control
 
-Generates SI Fig. S3, the flux-control figure (file `FigureS6_Flux_Control.pdf`): SAXS and SA-XPCS of a diluted (VPAVG)30 sample
+Generates Supplementary Fig. 3, the flux-control figure (file `FigureS6_Flux_Control.pdf`): SAXS and SA-XPCS of a diluted (VPAVG)30 sample
 (H06, 20 mg/mL, held at 33.0 °C) measured at four attenuator settings after the
 APS Upgrade. If the reported dynamics were a beam-damage artifact, the
 correlation functions would change with flux; they do not.
@@ -23,7 +23,7 @@ IC readout (entry/instrument/incident_beam/incident_beam_intensity, x 1e-9)
     --(Flux_Cal.py formula)-----------------------> photon flux on sample [ph/s]
 ```
 
-`g2_SAXPCS_Rad_Cali.py` also prints every number the SI caption and the text
+`g2_SAXPCS_Rad_Cali.py` also prints every number the Supplementary Fig. 3 caption and the text
 quote: the monitor and mean-intensity ratios, the fluxes relative to the main
 experiment, and the Q values of both panels.
 

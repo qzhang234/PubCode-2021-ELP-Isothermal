@@ -1,9 +1,9 @@
 """The first outlier cut and the group average of the 2021-3 reduction.
 
 reduce_babnigg202110.py averages each group of acquisitions through
-average_ranges.py, which is not part of this repository; it calls
-outlier_removal() and average_datasets() from here.  Beamline-side: nothing on
-the path from data_2021-3/ to a figure uses this module.
+SAXPCS_8id/average_ranges.py, which calls outlier_removal() and
+average_datasets() from here.  Beamline-side: nothing on the path from
+data_2021-3/ to a figure uses this module.
 """
 
 import numpy as np

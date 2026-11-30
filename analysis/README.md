@@ -9,8 +9,9 @@ and writes, the order to run them, and how every figure is computed.
   beamline-side reduction.
 - **`SAXPCS_8id/`** -- the 2021-3 temperature series: the committed reduced
   data (`data_2021-3/`), the figure scripts and the modules they share, and the
-  beamline-side scripts that produced the data.
-- **`Rad_Dam_Check/`** -- the flux-dependence control, SI Fig. S3; see its
+  beamline-side scripts that produced the data, including the averaging module
+  `average_ranges.py` called by `reduce_babnigg202110.py`.
+- **`Rad_Dam_Check/`** -- the flux-dependence control, Supplementary Fig. 3; see its
   README.
 - **`environment.yml`** -- the conda environment of every figure and number
   script (`make env` from the repository root). matplotlib is pinned to 3.9.4

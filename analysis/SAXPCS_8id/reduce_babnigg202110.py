@@ -1,8 +1,10 @@
 """Write data_2021-3/: the per-acquisition trace and the group averages.
 
 BEAMLINE-ONLY: reads /gdata (amber, adamite, amazonite), and averages through
-average_ranges.py, which is not part of this repository.  Everything
-downstream reads only what this writes.
+average_ranges.py, a copy of the companion repository's reduction module (see
+the repository README).  This script sets its prefix and out_dir and calls only
+its process_group(); the companion's FILE_RANGES and main() are not used.
+Everything downstream reads only what this writes.
 
     python reduce_babnigg202110.py            # the trace, the groups, the 6 C references, the standard
     python reduce_babnigg202110.py empties    # the six candidate backgrounds
