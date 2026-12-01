@@ -31,8 +31,12 @@ PY        := conda run --no-capture-output -n $(CONDA_ENV) python
 export TEXMFHOME := $(MS)/texmf
 # Bare figure names in the .tex resolve through here; that is what lets the
 # manuscript keep short names while the files live under analysis/.
-export TEXINPUTS := .:$(MS)/figures:$(ANA)/SAXPCS_8id:$(ANA)/Rad_Dam_Check:
-export BIBINPUTS := .:$(MS):$(BUILD):
+# kpathsea separates search paths with ';' on Windows, where every absolute
+# path ("C:/...") already contains a ':'.  With ':' there, TeX Live on Windows
+# reads the list as one broken path and cannot even find article.cls.
+PATHSEP := $(if $(filter Windows_NT,$(OS)),;,:)
+export TEXINPUTS := .$(PATHSEP)$(MS)/figures$(PATHSEP)$(ANA)/SAXPCS_8id$(PATHSEP)$(ANA)/Rad_Dam_Check$(PATHSEP)
+export BIBINPUTS := .$(PATHSEP)$(MS)$(PATHSEP)$(BUILD)$(PATHSEP)
 export MPLBACKEND := Agg
 # Repeatable fits.  Some groups sit in flat minima of the two-mode fit, and a
 # multithreaded or alignment-dependent BLAS moves their f, chi^2 and D0 in the
@@ -106,7 +110,9 @@ $(F_RAD): $(ANA)/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py $(ANA)/Rad_Dam_Check/Pind_c
 
 # --- documents --------------------------------------------------------------
 # bibtex runs only when the .aux actually declares a bibliography, so the
-# cover letter (which has none) does not fail the build.
+# cover letter (which has none) does not fail the build.  The test is a fixed
+# string (grep -F): GNU grep 3.0, shipped with Git for Windows, never matches
+# the regex '\\bibdata', which silently skipped bibtex on the laptop.
 # Everything LaTeX produces -- aux files and the finished PDFs alike -- lands in
 # build/.  Source (.tex, .bib, figures/, texmf/) stays outside it, because
 # `make distclean` deletes build/ wholesale.
@@ -114,7 +120,7 @@ define compile
 	@mkdir -p $(BUILD)
 	@cd $(MS) && pdflatex -interaction=nonstopmode -halt-on-error \
 	    -file-line-error -output-directory=build $(1).tex >/dev/null
-	@cd $(MS) && if grep -q '\\bibdata' build/$(1).aux 2>/dev/null; then \
+	@cd $(MS) && if grep -qF '\bibdata' build/$(1).aux 2>/dev/null; then \
 	    bibtex build/$(1) >/dev/null; \
 	    pdflatex -interaction=nonstopmode -halt-on-error \
 	        -file-line-error -output-directory=build $(1).tex >/dev/null; \

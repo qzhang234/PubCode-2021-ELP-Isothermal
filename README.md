@@ -1,4 +1,4 @@
-# Dynamic arrest follows assembly on a temperature-scaled common clock in an elastin-like polypeptide
+# Temperature scaling reveals a hidden barrier to dynamic arrest of a disordered protein
 
 Everything needed to reproduce the Nature Communications submission: the
 reduced experimental data, the analysis code that turns it into every
