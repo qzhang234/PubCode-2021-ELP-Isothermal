@@ -9,6 +9,9 @@ claude_log/
 # Personal editor settings.
 .vscode/
 
+# Test, draft and prototype figures (see CLAUDE.md); never committed.
+/scratchpad/
+
 # Every Markdown file at the repository ROOT is an internal note except the
 # README, which is the documentation the Data Availability statement points to.
 # A pattern rather than a list, so a new scratch file cannot be committed by
