@@ -262,17 +262,17 @@ each isothermal experiment) and the number of groups at the target and fitted.
 
 **The temperature collapse and the SAXS on the same clock**
 (`arrest_vs_temperature.py`; Supplementary Note 6.5). f at the lowest Q of all 34
-groups is fitted with one master curve, f = A / [1 + (X/X_c)^n] with
-X = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
+groups is fitted with one master curve, f = A / [1 + (t~/t~_c)^n] with
+t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
 at 0.01. T0 = 28.00 °C is a convention: exp[(T - T0)/T_s] factorises, so T0
-slides the curve along X and leaves T_s unchanged. The uncertainty of T_s is
+slides the curve along t~ and leaves T_s unchanged. The uncertainty of T_s is
 the standard deviation over 200 bootstrap resamples of whole groups (random
 seed 0). Each higher Q bin is collapsed on its own the same way. The low-Q
 intensity is the mean absolute I(Q) of each group over 0.004-0.008 A^-1, the
 length scales of the fitted bins, where I(Q) grows most; every group at the
 target is used, fitted or not. The T_s that superposes the intensity on its
 own minimises, on a grid from 0.10 to 1.50 K in steps of 0.005 K, the scatter
-of log I about one cubic in log X. A sample is half arrested when f at the lowest Q falls to 0.5,
+of log I about one cubic in log t~. A sample is half arrested when f at the lowest Q falls to 0.5,
 interpolated linearly between the two groups that bracket it. The script also
 prints the same reading for thresholds of 0.3 to 0.7 and for four other Q
 bands.
@@ -283,7 +283,7 @@ measured half-arrest times on a logarithmic axis against T. Both bands of
 slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
 of the five Q bins, each widened by its bootstrap s.d. (0.221-0.286 K, i.e.
-E_a = 2.6-3.4 MJ/mol by E_a = R T^2/T_s at 301.5 K); the hatched band spans the
+E_a = 2.6-3.4 MJ/mol by E_a = R T^2/T_s at 301.5 K); the purple band spans the
 calorimetric activation energies of poly(VPAVG) in water, 220-480 kJ/mol
 (T_s = 1.57-3.44 K). The 28.00 °C sample never reached f = 0.5 and is left
 out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q

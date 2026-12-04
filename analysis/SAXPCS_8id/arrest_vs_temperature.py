@@ -7,21 +7,21 @@ that follows, and the low-Q SAXS of the same groups on the same clock.  Prints
 the numbers the text quotes.
 
 Figure 3: (a) f at the lowest Q against t_w, with the half-arrest points;
-(b) the same f against X = t_w exp[(T - T0)/T_s] with one master curve
-f = A / [1 + (X/X_c)^n] fitted to all four isothermal experiments; (c) the
+(b) the same f against t~ = t_w exp[(T - T0)/T_s] with one master curve
+f = A / [1 + (t~/t~_c)^n] fitted to all four isothermal experiments; (c) the
 time to half arrest of the three samples that arrest against T, with the
 band of slopes set by the T_s of each Q bin and the band set by the
 calorimetric activation energy of poly(VPAVG).
-Figure 4: (a) the low-Q band intensity of every group against X with the T_s
+Figure 4: (a) the low-Q band intensity of every group against t~ with the T_s
 of Figure 3b; (b) f at the lowest Q of every fitted group against the low-Q
 intensity of the same group, with no rescaling.
 SI Fig. S9: the four higher Q bins, raw and rescaled, the T_s that collapses
-each bin on its own, and each bin's X_c at the T_s of Figure 3b.
+each bin on its own, and each bin's t~_c at the T_s of Figure 3b.
 SI Fig. S10: Figure 3c again, with the time the 0.1 C/min ramp would add to
 each half-arrest time if the same clock ran before t_w = 0, and the band of
 slopes widened to hold the T_s fitted with that time included.
 
-T0 = 28.00 C is a convention: it slides the curve along X and leaves T_s
+T0 = 28.00 C is a convention: it slides the curve along t~ and leaves T_s
 unchanged.  Reads data_2021-3/ only; the README describes the analysis.
 """
 
@@ -147,7 +147,7 @@ def ramp_time(T, ts):
 
 # --- one master curve per Q bin, T_s free or held fixed -----------------------
 def bin_resid(p, qi, ts_fixed, sel, ramp):
-    """Weighted residuals of the master curve in bin qi; p = (A, ln X_c, n[, T_s]).
+    """Weighted residuals of the master curve in bin qi; p = (A, ln t~_c, n[, T_s]).
     sel, if given, picks (and may repeat) the groups used, for the bootstrap.
     With ramp, every waiting time also counts ramp_time at the T_s being tried."""
     m = POOL_Q == QVALS[qi]
@@ -206,7 +206,7 @@ AMP, LXC, NEXP, TS = params
 TS_UNC = float(np.std(bootstrap_ts(Q0, rng), ddof=1))
 CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[1]          # the same curve without rescaling
 
-# SI Fig. S9: each bin on its own, and each bin's X_c at the T_s of Figure 3b
+# SI Fig. S9: each bin on its own, and each bin's t~_c at the T_s of Figure 3b
 TS_BIN = []
 TS_BIN_ERR = []
 XC_BIN = []
@@ -233,20 +233,20 @@ XC_BIN_ERR = np.array(XC_BIN_ERR)
 
 print(f'\ncollapse at the lowest Q ({QVALS[Q0]:.5f} A^-1, {2 * np.pi / QVALS[Q0] / 10:.0f} nm), '
       f'all {len(RUNS)} holds ({N_Q0} groups):')
-print(f'   T_s = {TS:.3f} +/- {TS_UNC:.3f} K,  X_c = {np.exp(LXC):.0f} s, n = {NEXP:.2f}, A = {AMP:.3f}')
+print(f'   T_s = {TS:.3f} +/- {TS_UNC:.3f} K,  t~_c = {np.exp(LXC):.0f} s, n = {NEXP:.2f}, A = {AMP:.3f}')
 residual_scaled = np.sqrt(CHI_Q0 / (N_Q0 - 4))
 residual_flat = np.sqrt(CHI_FLAT / (N_Q0 - 3))
 print(f'   residual {residual_scaled:.1f} fit uncertainties, against '
       f'{residual_flat:.1f} without rescaling '
       f'({residual_flat / residual_scaled:.1f}x better)')
 print(f'   rate ratio over 0.25 K: {np.exp(0.25 / TS):.1f}x; over 0.5 K: {np.exp(0.5 / TS):.1f}x')
-print('\nT_s collapsing each Q bin on its own (bootstrap), and each bin\'s X_c at the T_s of Figure 3b:')
+print('\nT_s collapsing each Q bin on its own (bootstrap), and each bin\'s t~_c at the T_s of Figure 3b:')
 for k in range(len(QI)):
     q = QVALS[k]
     print(f'   Q = {q:.5f} A^-1 ({2 * np.pi / q / 10:4.0f} nm): T_s = {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f} K, '
-          f'residual {GAIN[k]:.1f}x better than unrescaled; X_c = {XC_BIN[k]:6.0f} +/- {XC_BIN_ERR[k]:4.0f} s')
+          f'residual {GAIN[k]:.1f}x better than unrescaled; t~_c = {XC_BIN[k]:6.0f} +/- {XC_BIN_ERR[k]:4.0f} s')
 print(f'   per-bin T_s range {TS_BIN.min():.2f}-{TS_BIN.max():.2f} K; '
-      f'X_c at {2 * np.pi / QVALS[-1] / 10:.0f} nm is {XC_BIN[-1] / XC_BIN[0]:.2f}x that at '
+      f't~_c at {2 * np.pi / QVALS[-1] / 10:.0f} nm is {XC_BIN[-1] / XC_BIN[0]:.2f}x that at '
       f'{2 * np.pi / QVALS[0] / 10:.0f} nm')
 
 print('\nfirst group of each hold at the lowest Q, data - master curve:')
@@ -260,7 +260,7 @@ print(f'28.00 C reaches f = 0.5 on this curve at t_w = {np.exp(LXC) * (AMP / 0.5
 
 # --- the SAXS of the same groups, on the same clock --------------------------
 def saxs_rss(ts, curves, ramp=False):
-    """Scatter of log I about one cubic in log X, X = t_w exp[(T - T0)/ts],
+    """Scatter of log I about one cubic in log t~, t~ = t_w exp[(T - T0)/ts],
     over the curves of every isothermal experiment.  With ramp, every waiting
     time also counts ramp_time at ts."""
     lx_parts = []
@@ -371,9 +371,9 @@ print(f'   a 10^6-fold error in the rate moves dG by {np.log(1e6):.1f} k_B T')
 
 # E_a belongs to the clock (how fast the state evolves), not to the relaxation at
 # a given state: compare the fast-mode rate D0 of the four experiments at the
-# same rescaled time X.  Only groups with f0 >= 0.25, where the fast decay fixes
+# same rescaled time t~.  Only groups with f0 >= 0.25, where the fast decay fixes
 # a rate (as in Figure 2c); D0 interpolated in log-log between bracketing groups.
-print('\nD0 (1e7 A^2/s) against X = t_w exp[(T - T0)/T_s], groups with f0 >= 0.25:')
+print('\nD0 (1e7 A^2/s) against t~ = t_w exp[(T - T0)/T_s], groups with f0 >= 0.25:')
 X_D0 = {}
 for run, (T, t, F, E) in series.items():
     X = t * np.exp((T - T_REF) / TS)
@@ -381,10 +381,10 @@ for run, (T, t, F, E) in series.items():
     X_D0[run] = (T, X[keep], D0S[run][keep])
     cells = []
     for k in np.nonzero(keep)[0]:
-        cells.append(f'X {X[k]:.0f} s (f0 {F[k, Q0]:.2f}) {D0S[run][k] / 1e7:.2f}')
+        cells.append(f't~ {X[k]:.0f} s (f0 {F[k, Q0]:.2f}) {D0S[run][k] / 1e7:.2f}')
     print(f'   {T:.2f} C: ' + '; '.join(cells))
-print('   at the same X: D0, the fast relaxation time 1/(D0 Q^2) at the lowest Q, and the waiting')
-print('   time t_w = X exp[-(T - T0)/T_s] each temperature needs to reach that stage')
+print('   at the same t~: D0, the fast relaxation time 1/(D0 Q^2) at the lowest Q, and the waiting')
+print('   time t_w = t~ exp[-(T - T0)/T_s] each temperature needs to reach that stage')
 for x_common in (3000.0, 6600.0):
     cells = []
     temps = []
@@ -402,7 +402,7 @@ for x_common in (3000.0, 6600.0):
         waits.append(t_wait)
     spread = max(values) / min(values)
     clock = max(waits) / min(waits)
-    print(f'   X = {x_common:.0f} s: ' + '; '.join(cells))
+    print(f'   t~ = {x_common:.0f} s: ' + '; '.join(cells))
     print(f'      relaxation time spread {spread:.1f}x, waiting time {clock:.1f}x over the same temperatures')
 
 # Bond number N = E_a / (transition enthalpy of one pentapeptide).
@@ -439,7 +439,7 @@ print(f'   the desolvation transition (Reguera 2003, Friedman E_a 220-480 kJ/mol
 # The three measured times are compared with two ranges of slope, each drawn
 # through the same point, the mean temperature of the three and the geometric
 # mean of their times, so that only slopes are compared.  The gray band spans
-# the T_s of the five Q bins, each widened by its bootstrap s.d.; the hatched
+# the T_s of the five Q bins, each widened by its bootstrap s.d.; the purple
 # band spans the calorimetric activation energies of poly(VPAVG) in water
 # (Reguera 2003, Friedman analysis), converted with T_s = R T^2 / E_a.
 HALF_T = np.array(sorted(HALF))                                  # C
@@ -514,7 +514,7 @@ for T in sorted(RAMP):
           f'{ramp_time(T, TS_RAMP):.0f} s at {TS_RAMP:.3f} K ({", ".join(parts)}); T_s/rate = '
           f'{TS_RAMP / heating_rate * 60:.0f} s')
 print(f'   lowest Q with the ramp included: T_s = {TS_RAMP:.3f} +/- {TS_RAMP_UNC:.3f} K (without: {TS:.3f} +/- '
-      f'{TS_UNC:.3f} K), X_c = {np.exp(params_ramp[1]):.0f} s, n = {params_ramp[2]:.2f}, A = {params_ramp[0]:.3f}; '
+      f'{TS_UNC:.3f} K), t~_c = {np.exp(params_ramp[1]):.0f} s, n = {params_ramp[2]:.2f}, A = {params_ramp[0]:.3f}; '
       f'residual {np.sqrt(CHI_RAMP / (n_ramp - 4)):.1f} fit uncertainties (without: {residual_scaled:.1f})')
 print(f'   E_a = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol = {EA_RAMP / (R_GAS * T_MEAN):.0f} k_B T '
       f'(without: {EA / 1e6:.2f}), {EA_RAMP / EA_CAL_HI:.1f}-{EA_RAMP / EA_CAL_LO:.1f}x the calorimetric '
@@ -561,7 +561,7 @@ print(f'   SI Fig. S10: one band for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOT
 
 # --- the low-Q intensity of each fitted group (Figure 4b) ---------------------
 # f and the intensity of a group are paired by the group midpoint.  No rescaling
-# enters: if f = F(X) and I = G(X) with one X, then f against I is one curve at
+# enters: if f = F(t~) and I = G(t~) with one t~, then f against I is one curve at
 # every temperature, and the curves would fan out by temperature otherwise.
 I_OF_FIT = {}
 for run, (T, t_fit, F, E) in series.items():
@@ -674,17 +674,22 @@ ax2.plot(xx, master(xx, AMP, LXC, NEXP), color='0.35', lw=LW_DATA, zorder=2)
 ax2.set_xscale('log')
 ax2.set_xlim(1e3, 8e4)
 ax2.set_ylim(*YLIM_F)
-ax2.set_xlabel(r'$t_w\,\exp[(T-T_0)/T_s]$ (s)')
+ax2.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
 ax2.set_ylabel(r'Fast Fraction, $f$')
 ax2.text(0.04, 0.05, f'$T_s$ = {TS:.2f} $\\pm$ {TS_UNC:.2f} K', transform=ax2.transAxes,
          ha='left', va='bottom')
 add_minor_grid(ax2)
 
-# (c) the time to half arrest against T, with both bands of slope through the common point
+# (c) the time to half arrest against T, with both bands of slope through the common point.
+# The calorimetric band is purple, a hue none of the four temperatures uses: a light
+# fill between two edge lines, with its label in the same purple (5:1 on white).
 T_LINE = np.linspace(28.1, 28.9, 50)
+CAL_COLOR = hsv_colors([0.78])[0]
 ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO, TIME_COMMON),
                  half_arrest_line(T_LINE, TS_CAL_HI, TIME_COMMON),
-                 facecolor='none', edgecolor='0.6', hatch='////', lw=0, zorder=1)
+                 color=CAL_COLOR, alpha=0.3, lw=0, zorder=1)
+for ts in (TS_CAL_LO, TS_CAL_HI):
+    ax3.plot(T_LINE, half_arrest_line(T_LINE, ts, TIME_COMMON), color=CAL_COLOR, lw=LW_THIN, zorder=1)
 ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BAND_LO, TIME_COMMON),
                  half_arrest_line(T_LINE, TS_BAND_HI, TIME_COMMON),
                  color='0.35', alpha=0.4, lw=0, zorder=2)
@@ -713,8 +718,8 @@ T_TIP_CAL = 28.20
 tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO, TIME_COMMON)
                   * half_arrest_line(T_TIP_CAL, TS_CAL_HI, TIME_COMMON))
 ax3.annotate(f'Calorimetry\n{EA_CAL_LO / 1e6:.2f}–{EA_CAL_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_CAL, tip_cal),
-             xytext=(28.13, 4.2e2), ha='left', va='bottom', color='0.4',
-             arrowprops=dict(arrowstyle='-|>', color='0.4', lw=LW_THIN, mutation_scale=6,
+             xytext=(28.13, 4.2e2), ha='left', va='bottom', color=CAL_COLOR,
+             arrowprops=dict(arrowstyle='-|>', color=CAL_COLOR, lw=LW_THIN, mutation_scale=6,
                              shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
 label_panels([ax1, ax2, ax3])
 key_rows(fig, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])], y=0.005)
@@ -739,7 +744,7 @@ for run, (T, t, I) in saxs.items():
         half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
 bx1.set_xscale('log')
 bx1.set_yscale('log')
-bx1.set_xlabel(r'$t_w\,\exp[(T-T_0)/T_s]$ (s)')
+bx1.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
 bx1.set_ylabel(r'Low-$Q$ Intensity (mm$^{-1}$)')
 add_minor_grid(bx1)
 
@@ -788,7 +793,7 @@ for k in range(4):
     a_col.set_xscale('log')
     a_col.set_xlim(5e2, 1e5)
     a_col.set_ylim(*YLIM_F)
-    a_col.set_xlabel(r'$t_w\,\exp[(T-T_0)/T_s]$ (s)')
+    a_col.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
     a_col.set_ylabel(r'Fast Fraction, $f$')
     add_minor_grid(a_col)
     raw_axes.append(a_raw)
@@ -817,7 +822,7 @@ for k in range(len(QI)):
 axxc.set_xlim(3.2, 8.0)
 axxc.set_ylim(0, 3.2)
 axxc.set_xlabel(r'$Q$ ($10^{-3}$ $\AA^{-1}$)')
-axxc.set_ylabel(r'$X_c$ ($10^{4}$ s)')
+axxc.set_ylabel(r'$\tilde{t}_c$ ($10^{4}$ s)')
 add_minor_grid(axxc)
 label_panels(raw_axes + collapsed_axes + [axts, axxc])
 key_rows(fig2, [(T_TITLE, temperature_handles())], y=0.005)
@@ -826,12 +831,14 @@ save_fig(fig2, os.path.join(HERE, 'FigureS11_Collapse_AllQ.pdf'))
 # ---- SI Fig. S10 ---------------------------------------------------------------
 # Figure 3c again.  Each star is a half-arrest time counted from arrival at the
 # target; the dot above it is the same time with the ramp included.  The gray
-# band holds the slopes of both readings, the hatched band those of calorimetry.
+# band holds the slopes of both readings, the purple band those of calorimetry.
 fig5 = plt.figure(figsize=(SINGLE_COL, 3.1))
 cx = fig5.add_axes([0.165, 0.27, 0.805, 0.705])
 cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO, TIME_COMMON_BOTH),
                 half_arrest_line(T_LINE, TS_CAL_HI, TIME_COMMON_BOTH),
-                facecolor='none', edgecolor='0.6', hatch='////', lw=0, zorder=1)
+                color=CAL_COLOR, alpha=0.3, lw=0, zorder=1)
+for ts in (TS_CAL_LO, TS_CAL_HI):
+    cx.plot(T_LINE, half_arrest_line(T_LINE, ts, TIME_COMMON_BOTH), color=CAL_COLOR, lw=LW_THIN, zorder=1)
 cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BOTH_LO, TIME_COMMON_BOTH),
                 half_arrest_line(T_LINE, TS_BOTH_HI, TIME_COMMON_BOTH),
                 color='0.35', alpha=0.4, lw=0, zorder=2)
@@ -860,8 +867,8 @@ cx.annotate(f'This work\n{EA_BOTH_LO / 1e6:.1f}–{EA_BOTH_HI / 1e6:.1f} MJ/mol'
 tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO, TIME_COMMON_BOTH)
                   * half_arrest_line(T_TIP_CAL, TS_CAL_HI, TIME_COMMON_BOTH))
 cx.annotate(f'Calorimetry\n{EA_CAL_LO / 1e6:.2f}–{EA_CAL_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_CAL, tip_cal),
-            xytext=(28.13, 6.2e2), ha='left', va='bottom', color='0.4',
-            arrowprops=dict(arrowstyle='-|>', color='0.4', lw=LW_THIN, mutation_scale=6,
+            xytext=(28.13, 6.2e2), ha='left', va='bottom', color=CAL_COLOR,
+            arrowprops=dict(arrowstyle='-|>', color=CAL_COLOR, lw=LW_THIN, mutation_scale=6,
                             shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
 star_from_arrival = Line2D([], [], ls='none', marker='*', color='k', mfc='none', mew=STAR_MEW, ms=STAR_MS,
                            label='from arrival at the target')
