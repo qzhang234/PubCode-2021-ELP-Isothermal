@@ -268,11 +268,11 @@ at 0.01. T0 = 28.00 °C is a convention: exp[(T - T0)/T_s] factorises, so T0
 slides the curve along t~ and leaves T_s unchanged. The uncertainty of T_s is
 the standard deviation over 200 bootstrap resamples of whole groups (random
 seed 0). Each higher Q bin is collapsed on its own the same way. The low-Q
-intensity, I_lowQ in the paper, is the mean absolute I(Q) of each group over
+intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
 every group at the target is used, fitted or not. The T_s that superposes
-I_lowQ on its own minimises, on a grid from 0.10 to 1.50 K in steps of
-0.005 K, the scatter of log I_lowQ about one cubic in log t~. A sample is half arrested when f at the lowest Q falls to 0.5,
+Ibar_lowQ on its own minimises, on a grid from 0.10 to 1.50 K in steps of
+0.005 K, the scatter of log Ibar_lowQ about one cubic in log t~. A sample is half arrested when f at the lowest Q falls to 0.5,
 interpolated linearly between the two groups that bracket it. The script also
 prints the same reading for thresholds of 0.3 to 0.7 and for four other Q
 bands.
