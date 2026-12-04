@@ -1,6 +1,7 @@
 """Figure 3 (file Figure4_Arrest_vs_Temperature.pdf), Figure 4 (file
-Figure5_Assembly_Leads_Arrest.pdf) and SI Fig. S9 (file
-FigureS11_Collapse_AllQ.pdf): how the rate of arrest depends on temperature,
+Figure5_Assembly_Leads_Arrest.pdf), SI Fig. S9 (file
+FigureS11_Collapse_AllQ.pdf) and SI Fig. S10 (file
+FigureS13_Half_Arrest_Ramp.pdf): how the rate of arrest depends on temperature,
 the one rescaling of the waiting time that collapses it, the activation energy
 that follows, and the low-Q SAXS of the same groups on the same clock.  Prints
 the numbers the text quotes.
@@ -16,6 +17,9 @@ of Figure 3b; (b) f at the lowest Q of every fitted group against the low-Q
 intensity of the same group, with no rescaling.
 SI Fig. S9: the four higher Q bins, raw and rescaled, the T_s that collapses
 each bin on its own, and each bin's X_c at the T_s of Figure 3b.
+SI Fig. S10: Figure 3c again, with the time the 0.1 C/min ramp would add to
+each half-arrest time if the same clock ran before t_w = 0, and the band of
+slopes widened to hold the T_s fitted with that time included.
 
 T0 = 28.00 C is a convention: it slides the curve along X and leaves T_s
 unchanged.  Reads data_2021-3/ only; the README describes the analysis.
@@ -30,12 +34,13 @@ import numpy as np
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
+from scipy.integrate import trapezoid
 from scipy.optimize import least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..'))
-from common.acs_style import (DOUBLE_COL, DOUBLE_COL_NARROW, MS, MS_SPARSE, MEW,  # noqa: E402
+from common.acs_style import (SINGLE_COL, DOUBLE_COL, DOUBLE_COL_NARROW, MS, MS_SPARSE, MEW,  # noqa: E402
                               LW_THIN, LW_DATA, apply_style, add_minor_grid, hsv_colors,
                               key_rows, label_panels, save_fig)
 import xpcs_fit                                                           # noqa: E402
@@ -65,9 +70,11 @@ saxs = {}                             # run -> (T, t_w, band intensity) of every
 base = {}                             # run -> band intensity of the first 20 acquisitions of the ramp, ~20 C
 hold_files = {}                       # run -> every group at the target
 D0S = {}                              # run -> D0 (A^2/s) of each fitted group, in the order of series
+RAMP = {}                             # T -> (s from t_w = 0, RTD reading - T) of every acquisition up to t_w = 0
 QVALS = None
 for run, T in RUNS.items():
-    frame, t_acq, _, t0 = acquisitions(run)
+    frame, t_acq, T_rtd, t0 = acquisitions(run)
+    RAMP[T] = (t_acq[t_acq <= 0], T_rtd[t_acq <= 0] - T)
     files = group_files(run)
     base[run] = band_intensity(files[0])
     t_fit = []
@@ -129,10 +136,20 @@ POOL_F = np.array(pool_f)
 POOL_E = np.array(pool_e)
 
 
+# --- the ramp before t_w = 0 ---------------------------------------------------
+def ramp_time(T, ts):
+    """Time (s, counted at the target temperature) that the clock of scaling
+    temperature ts advances on the way to the target T (C), before t_w = 0:
+    exp[(T_RTD - T)/ts] integrated over the recorded RTD readings."""
+    t_ramp, below = RAMP[T]
+    return float(trapezoid(np.exp(below / ts), t_ramp))
+
+
 # --- one master curve per Q bin, T_s free or held fixed -----------------------
-def bin_resid(p, qi, ts_fixed, sel):
+def bin_resid(p, qi, ts_fixed, sel, ramp):
     """Weighted residuals of the master curve in bin qi; p = (A, ln X_c, n[, T_s]).
-    sel, if given, picks (and may repeat) the groups used, for the bootstrap."""
+    sel, if given, picks (and may repeat) the groups used, for the bootstrap.
+    With ramp, every waiting time also counts ramp_time at the T_s being tried."""
     m = POOL_Q == QVALS[qi]
     T = POOL_T[m]
     t = POOL_T_W[m]
@@ -150,10 +167,15 @@ def bin_resid(p, qi, ts_fixed, sel):
         ts = p[3]
     else:
         ts = ts_fixed
+    if ramp:
+        added = np.zeros(len(t))
+        for T_run in RAMP:
+            added[T == T_run] = ramp_time(T_run, ts)
+        t = t + added
     return (A / (1.0 + (t * np.exp((T - T_REF) / ts) / np.exp(lxc)) ** n) - f) / e
 
 
-def fit_bin(qi, ts_fixed=None, sel=None):
+def fit_bin(qi, ts_fixed=None, sel=None, ramp=False):
     """Master-curve fit of bin qi: (parameters, chi^2, number of points)."""
     if ts_fixed is None:
         p0 = [0.93, np.log(2e4), 3.5, 0.25]
@@ -163,17 +185,17 @@ def fit_bin(qi, ts_fixed=None, sel=None):
         p0 = [0.93, np.log(2e4), 3.5]
         lo = [0.5, 0.0, 0.3]
         hi = [1.3, 25.0, 12.0]
-    out = least_squares(bin_resid, p0, bounds=(lo, hi), max_nfev=40000, args=(qi, ts_fixed, sel))
+    out = least_squares(bin_resid, p0, bounds=(lo, hi), max_nfev=40000, args=(qi, ts_fixed, sel, ramp))
     return out.x, float(np.sum(out.fun ** 2)), len(out.fun)
 
 
-def bootstrap_ts(qi, rng):
+def bootstrap_ts(qi, rng, ramp=False):
     """T_s of bin qi over N_BOOT resamples of its groups."""
     n = int(np.sum(POOL_Q == QVALS[qi]))
     values = np.zeros(N_BOOT)
     for b in range(N_BOOT):
         sel = rng.integers(0, n, n)
-        values[b] = fit_bin(qi, sel=sel)[0][3]
+        values[b] = fit_bin(qi, sel=sel, ramp=ramp)[0][3]
     return values
 
 
@@ -237,12 +259,15 @@ print(f'28.00 C reaches f = 0.5 on this curve at t_w = {np.exp(LXC) * (AMP / 0.5
 
 
 # --- the SAXS of the same groups, on the same clock --------------------------
-def saxs_rss(ts, curves):
+def saxs_rss(ts, curves, ramp=False):
     """Scatter of log I about one cubic in log X, X = t_w exp[(T - T0)/ts],
-    over the curves of every isothermal experiment."""
+    over the curves of every isothermal experiment.  With ramp, every waiting
+    time also counts ramp_time at ts."""
     lx_parts = []
     ly_parts = []
     for T, t, I in curves.values():
+        if ramp:
+            t = t + ramp_time(T, ts)
         lx_parts.append(np.log(t * np.exp((T - T_REF) / ts)))
         ly_parts.append(np.log(I))
     lx = np.concatenate(lx_parts)
@@ -430,9 +455,10 @@ TS_CAL_LO = R_GAS * T_MEAN**2 / EA_CAL_HI
 TS_CAL_HI = R_GAS * T_MEAN**2 / EA_CAL_LO
 
 
-def half_arrest_line(T_c, ts):
-    """Time to half arrest at T_c (C) for a scaling temperature ts, through the common point."""
-    return TIME_COMMON * np.exp(-(T_c - T_COMMON) / ts)
+def half_arrest_line(T_c, ts, time_common):
+    """Time to half arrest at T_c (C) for a scaling temperature ts, on the line
+    through the common point (T_COMMON, time_common)."""
+    return time_common * np.exp(-(T_c - T_COMMON) / ts)
 
 
 print(f'\nFigure 3c: the three half-arrest times, both bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
@@ -449,6 +475,89 @@ ln_arrhenius = EA / (R_GAS * T_AXIS)                             # ln of the Arr
 bend = ln_arrhenius - np.polyval(np.polyfit(T_AXIS, ln_arrhenius, 1), T_AXIS)
 print(f'   on the linear T axis an Arrhenius law with E_a = {EA / 1e6:.2f} MJ/mol is straight to within '
       f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
+
+# --- the ramp before t_w = 0 (SI Fig. S10) ------------------------------------
+# t_w counts from arrival at the target, but every sample approached it at
+# 0.1 C/min.  If the clock of Figure 3b also ran on the ramp, at the rate the
+# recorded temperature sets, the ramp adds ramp_time(T, T_s) to every waiting
+# time.  That time depends on T_s, so T_s is fitted with it included: each T_s
+# the fit tries carries its own added time, and no parameter is added.
+rng_ramp = np.random.default_rng(0)
+params_ramp, CHI_RAMP, n_ramp = fit_bin(Q0, ramp=True)
+TS_RAMP = params_ramp[3]
+TS_RAMP_UNC = float(np.std(bootstrap_ts(Q0, rng_ramp, ramp=True), ddof=1))
+TS_BIN_RAMP = []
+TS_BIN_RAMP_ERR = []
+for qi in range(len(QI)):
+    TS_BIN_RAMP.append(fit_bin(qi, ramp=True)[0][3])
+    if qi == Q0:
+        TS_BIN_RAMP_ERR.append(TS_RAMP_UNC)
+    else:
+        TS_BIN_RAMP_ERR.append(np.std(bootstrap_ts(qi, rng_ramp, ramp=True), ddof=1))
+TS_BIN_RAMP = np.array(TS_BIN_RAMP)
+TS_BIN_RAMP_ERR = np.array(TS_BIN_RAMP_ERR)
+EA_RAMP = R_GAS * T_MEAN**2 / TS_RAMP
+EA_RAMP_UNC = EA_RAMP * TS_RAMP_UNC / TS_RAMP
+
+print('\nthe ramp before t_w = 0, if the clock of Figure 3b ran on it too:')
+for T in sorted(RAMP):
+    t_ramp, below = RAMP[T]
+    last_kelvin = below >= -1.0
+    heating_rate = np.polyfit(t_ramp[last_kelvin], below[last_kelvin], 1)[0] * 60
+    rate = np.exp(below / TS_RAMP)
+    parts = []
+    for span in (0.25, 0.5, 1.0):
+        near = below >= -span
+        parts.append(f'{trapezoid(rate[near], t_ramp[near]):.0f} s from the last {span} K')
+    print(f'   {T:.2f} C: recorded from {-t_ramp[0] / 60:.1f} min before t_w = 0 at {T + below[0]:.2f} C, '
+          f'{heating_rate:.3f} C/min over the last 1 K; adds {ramp_time(T, TS):.0f} s at T_s = {TS:.3f} K and '
+          f'{ramp_time(T, TS_RAMP):.0f} s at {TS_RAMP:.3f} K ({", ".join(parts)}); T_s/rate = '
+          f'{TS_RAMP / heating_rate * 60:.0f} s')
+print(f'   lowest Q with the ramp included: T_s = {TS_RAMP:.3f} +/- {TS_RAMP_UNC:.3f} K (without: {TS:.3f} +/- '
+      f'{TS_UNC:.3f} K), X_c = {np.exp(params_ramp[1]):.0f} s, n = {params_ramp[2]:.2f}, A = {params_ramp[0]:.3f}; '
+      f'residual {np.sqrt(CHI_RAMP / (n_ramp - 4)):.1f} fit uncertainties (without: {residual_scaled:.1f})')
+print(f'   E_a = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol = {EA_RAMP / (R_GAS * T_MEAN):.0f} k_B T '
+      f'(without: {EA / 1e6:.2f}), {EA_RAMP / EA_CAL_HI:.1f}-{EA_RAMP / EA_CAL_LO:.1f}x the calorimetric '
+      f'{EA_CAL_LO / 1e3:.0f}-{EA_CAL_HI / 1e3:.0f} kJ/mol (without: {EA / EA_CAL_HI:.1f}-{EA / EA_CAL_LO:.1f}x)')
+for k in range(len(QI)):
+    print(f'   Q = {QVALS[k]:.5f} A^-1: T_s = {TS_BIN_RAMP[k]:.3f} +/- {TS_BIN_RAMP_ERR[k]:.3f} K '
+          f'(without: {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f})')
+
+rss_ramp = np.zeros(len(TS_GRID))
+for k in range(len(TS_GRID)):
+    rss_ramp[k] = saxs_rss(TS_GRID[k], saxs, ramp=True)
+TS_SAXS_RAMP = float(TS_GRID[np.argmin(rss_ramp)])
+print(f'   SAXS band intensity with the ramp included: superposes on its own at {TS_SAXS_RAMP:.3f} K '
+      f'(without: {TS_SAXS:.3f} K); scatter at the f value {TS_RAMP:.3f} K is '
+      f'{saxs_rss(TS_RAMP, saxs, ramp=True) / rss_ramp.min():.2f}x the minimum, and the minimum is '
+      f'{rss_ramp.min() / rss.min():.2f}x that without the ramp')
+
+# The half-arrest times with the ramp included, and one band of slopes that
+# holds both readings: from the steepest T_s of the five bins less its s.d. to
+# the shallowest plus its s.d., with and without the ramp.  The band is drawn
+# through the mean temperature and the geometric mean of all six times.
+HALF_ADDED = np.array([ramp_time(T, TS_RAMP) for T in HALF_T])
+HALF_TIME_RAMP = HALF_TIME + HALF_ADDED
+TS_THREE_RAMP = -1.0 / np.polyfit(HALF_T, np.log(HALF_TIME_RAMP), 1)[0]
+TS_BOTH_LO = float(min(TS_BAND_LO, np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR)))
+TS_BOTH_HI = float(max(TS_BAND_HI, np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR)))
+EA_BOTH_LO = R_GAS * T_MEAN**2 / TS_BOTH_HI
+EA_BOTH_HI = R_GAS * T_MEAN**2 / TS_BOTH_LO
+TIME_COMMON_BOTH = float(np.exp(np.mean(np.log(np.concatenate([HALF_TIME, HALF_TIME_RAMP])))))
+cells = []
+for k in range(len(HALF_T)):
+    cells.append(f'{HALF_T[k]:.2f} C {HALF_TIME[k]:.0f} -> {HALF_TIME_RAMP[k]:.0f} s '
+                 f'(+{100 * HALF_ADDED[k] / HALF_TIME[k]:.1f}%)')
+print('   half-arrest times with the ramp included: ' + '; '.join(cells))
+print(f'   {HALF_TIME_RAMP[0] / HALF_TIME_RAMP[-1]:.1f}-fold over 0.5 K (without: {HALF_TIME[0] / HALF_TIME[-1]:.1f}); '
+      f'the three alone: T_s {TS_THREE_RAMP:.3f} K = E_a {R_GAS * T_MEAN**2 / TS_THREE_RAMP / 1e6:.2f} MJ/mol, '
+      f'the middle point {100 * (HALF_TIME_RAMP[1] / np.sqrt(HALF_TIME_RAMP[0] * HALF_TIME_RAMP[2]) - 1):+.1f}% '
+      f'off the line through the outer two')
+print(f'   the five Q bins with the ramp included: T_s {np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR):.3f}-'
+      f'{np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR):.3f} K')
+print(f'   SI Fig. S10: one band for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = E_a '
+      f'{EA_BOTH_LO / 1e6:.2f}-{EA_BOTH_HI / 1e6:.2f} MJ/mol; both bands through '
+      f'({T_COMMON:.2f} C, {TIME_COMMON_BOTH:.0f} s)')
 
 # --- the low-Q intensity of each fitted group (Figure 4b) ---------------------
 # f and the intensity of a group are paired by the group midpoint.  No rescaling
@@ -573,9 +682,11 @@ add_minor_grid(ax2)
 
 # (c) the time to half arrest against T, with both bands of slope through the common point
 T_LINE = np.linspace(28.1, 28.9, 50)
-ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO), half_arrest_line(T_LINE, TS_CAL_HI),
+ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO, TIME_COMMON),
+                 half_arrest_line(T_LINE, TS_CAL_HI, TIME_COMMON),
                  facecolor='none', edgecolor='0.6', hatch='////', lw=0, zorder=1)
-ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BAND_LO), half_arrest_line(T_LINE, TS_BAND_HI),
+ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BAND_LO, TIME_COMMON),
+                 half_arrest_line(T_LINE, TS_BAND_HI, TIME_COMMON),
                  color='0.35', alpha=0.4, lw=0, zorder=2)
 for T in HALF_T:
     half_star(ax3, T, HALF[T][0], run_of(T))
@@ -593,13 +704,14 @@ ax3.xaxis.set_minor_formatter(NullFormatter())
 EA_BAND_LO = R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6
 EA_BAND_HI = R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6
 T_TIP = 28.37
-tip = np.sqrt(half_arrest_line(T_TIP, TS_BAND_LO) * half_arrest_line(T_TIP, TS_BAND_HI))
+tip = np.sqrt(half_arrest_line(T_TIP, TS_BAND_LO, TIME_COMMON) * half_arrest_line(T_TIP, TS_BAND_HI, TIME_COMMON))
 ax3.annotate(f'This work\n{EA_BAND_LO:.1f}–{EA_BAND_HI:.1f} MJ/mol', xy=(T_TIP, tip), xytext=(28.45, 8e3),
              ha='left', va='bottom', color='0.2',
              arrowprops=dict(arrowstyle='-|>', color='0.2', lw=LW_THIN, mutation_scale=6,
                              shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
 T_TIP_CAL = 28.20
-tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO) * half_arrest_line(T_TIP_CAL, TS_CAL_HI))
+tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO, TIME_COMMON)
+                  * half_arrest_line(T_TIP_CAL, TS_CAL_HI, TIME_COMMON))
 ax3.annotate(f'Calorimetry\n{EA_CAL_LO / 1e6:.2f}–{EA_CAL_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_CAL, tip_cal),
              xytext=(28.13, 4.2e2), ha='left', va='bottom', color='0.4',
              arrowprops=dict(arrowstyle='-|>', color='0.4', lw=LW_THIN, mutation_scale=6,
@@ -710,3 +822,49 @@ add_minor_grid(axxc)
 label_panels(raw_axes + collapsed_axes + [axts, axxc])
 key_rows(fig2, [(T_TITLE, temperature_handles())], y=0.005)
 save_fig(fig2, os.path.join(HERE, 'FigureS11_Collapse_AllQ.pdf'))
+
+# ---- SI Fig. S10 ---------------------------------------------------------------
+# Figure 3c again.  Each star is a half-arrest time counted from arrival at the
+# target; the dot above it is the same time with the ramp included.  The gray
+# band holds the slopes of both readings, the hatched band those of calorimetry.
+fig5 = plt.figure(figsize=(SINGLE_COL, 3.1))
+cx = fig5.add_axes([0.165, 0.27, 0.805, 0.705])
+cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO, TIME_COMMON_BOTH),
+                half_arrest_line(T_LINE, TS_CAL_HI, TIME_COMMON_BOTH),
+                facecolor='none', edgecolor='0.6', hatch='////', lw=0, zorder=1)
+cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BOTH_LO, TIME_COMMON_BOTH),
+                half_arrest_line(T_LINE, TS_BOTH_HI, TIME_COMMON_BOTH),
+                color='0.35', alpha=0.4, lw=0, zorder=2)
+DOT_MS = 2.5
+for k in range(len(HALF_T)):
+    run = run_of(HALF_T[k])
+    cx.plot([HALF_T[k], HALF_T[k]], [HALF_TIME[k], HALF_TIME_RAMP[k]], color=COLORS[run], lw=LW_DATA, zorder=4)
+    cx.plot(HALF_T[k], HALF_TIME_RAMP[k], 'o', color=COLORS[run], ms=DOT_MS, zorder=6)
+    half_star(cx, HALF_T[k], HALF_TIME[k], run)
+cx.set_yscale('log')
+cx.set_xlim(28.1, 28.9)
+cx.set_ylim(5e2, 1.2e4)
+cx.set_xlabel(r'$T$ (°C)')
+cx.set_ylabel(r'Time to Half Arrest (s)')
+add_minor_grid(cx)
+cx.xaxis.set_major_locator(FixedLocator([28.25, 28.5, 28.75]))
+cx.xaxis.set_major_formatter(FixedFormatter(['28.25', '28.50', '28.75']))
+cx.xaxis.set_minor_locator(FixedLocator([28.125, 28.375, 28.625, 28.875]))
+cx.xaxis.set_minor_formatter(NullFormatter())
+tip = np.sqrt(half_arrest_line(T_TIP, TS_BOTH_LO, TIME_COMMON_BOTH)
+              * half_arrest_line(T_TIP, TS_BOTH_HI, TIME_COMMON_BOTH))
+cx.annotate(f'This work\n{EA_BOTH_LO / 1e6:.1f}–{EA_BOTH_HI / 1e6:.1f} MJ/mol', xy=(T_TIP, tip), xytext=(28.47, 5.2e3),
+            ha='left', va='bottom', color='0.2',
+            arrowprops=dict(arrowstyle='-|>', color='0.2', lw=LW_THIN, mutation_scale=6,
+                            shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
+tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO, TIME_COMMON_BOTH)
+                  * half_arrest_line(T_TIP_CAL, TS_CAL_HI, TIME_COMMON_BOTH))
+cx.annotate(f'Calorimetry\n{EA_CAL_LO / 1e6:.2f}–{EA_CAL_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_CAL, tip_cal),
+            xytext=(28.13, 6.2e2), ha='left', va='bottom', color='0.4',
+            arrowprops=dict(arrowstyle='-|>', color='0.4', lw=LW_THIN, mutation_scale=6,
+                            shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
+star_from_arrival = Line2D([], [], ls='none', marker='*', color='k', mfc='none', mew=STAR_MEW, ms=STAR_MS,
+                           label='from arrival at the target')
+dot_with_ramp = Line2D([], [], ls='none', marker='o', color='k', ms=DOT_MS, label='with the ramp included')
+key_rows(fig5, [('Half arrest, counted', [star_from_arrival]), ('', [dot_with_ramp])], y=0.005)
+save_fig(fig5, os.path.join(HERE, 'FigureS13_Half_Arrest_Ramp.pdf'))
