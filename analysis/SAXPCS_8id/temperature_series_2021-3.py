@@ -505,12 +505,12 @@ for h, (run, sample, target) in RUNS.items():
         ax1.set_xlim(3.3e-3, 3.6e-2)
         q_log_ticks(ax1)
         ax1.set_ylim(lo * 0.3, hi * 6.0)
-        # The low-Q band of Figure 3c.  Its edges are dashed lines at zorder 1,
+        # The low-Q band, over which I(Q) is averaged to give I_lowQ.  Its edges are dashed lines at zorder 1,
         # above the minor grid lines that fall on the same Q values.
         ax1.axvspan(BAND[0], BAND[1], color='0.92', lw=0, zorder=0)
         for edge in BAND:
             ax1.axvline(edge, color='0.45', ls='--', lw=LW_THIN, zorder=1.0)
-        ax1.text(np.sqrt(BAND[0] * BAND[1]), 0.97, 'low-$Q$\nband', ha='center', va='top',
+        ax1.text(np.sqrt(BAND[0] * BAND[1]), 0.97, r'$I_{\mathrm{low}Q}$' + '\nband', ha='center', va='top',
                  color='0.35', linespacing=1.0,
                  transform=mtransforms.blended_transform_factory(ax1.transData, ax1.transAxes))
         plateau = np.median(I6[(q6 > 0.006) & (q6 < 0.03)])

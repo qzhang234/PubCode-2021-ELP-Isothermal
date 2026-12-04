@@ -745,7 +745,7 @@ for run, (T, t, I) in saxs.items():
 bx1.set_xscale('log')
 bx1.set_yscale('log')
 bx1.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
-bx1.set_ylabel(r'Low-$Q$ Intensity (mm$^{-1}$)')
+bx1.set_ylabel(r'Low-$Q$ Intensity, $I_{\mathrm{low}Q}$ (mm$^{-1}$)')
 add_minor_grid(bx1)
 
 # (b) f of each fitted group against the low-Q intensity of the same group: no rescaling
@@ -759,7 +759,7 @@ for run, (T, t, F, E) in series.items():
 bx2.set_xscale('log')
 bx2.set_xlim(1.6, 14.0)
 bx2.set_ylim(*YLIM_F)
-bx2.set_xlabel(r'Low-$Q$ Intensity (mm$^{-1}$)')
+bx2.set_xlabel(r'Low-$Q$ Intensity, $I_{\mathrm{low}Q}$ (mm$^{-1}$)')
 bx2.set_ylabel(r'Fast Fraction, $f$')
 add_minor_grid(bx2)
 bx2.xaxis.set_major_locator(FixedLocator([2, 3, 5, 10]))
