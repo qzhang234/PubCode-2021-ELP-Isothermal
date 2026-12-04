@@ -565,7 +565,7 @@ ax2.plot(xx, master(xx, AMP, LXC, NEXP), color='0.35', lw=LW_DATA, zorder=2)
 ax2.set_xscale('log')
 ax2.set_xlim(1e3, 8e4)
 ax2.set_ylim(*YLIM_F)
-ax2.set_xlabel(r'$t_w\,\mathrm{e}^{\Delta T/T_s}$ (s)')
+ax2.set_xlabel(r'$t_w\,\exp[(T-T_0)/T_s]$ (s)')
 ax2.set_ylabel(r'Fast Fraction, $f$')
 ax2.text(0.04, 0.05, f'$T_s$ = {TS:.2f} $\\pm$ {TS_UNC:.2f} K', transform=ax2.transAxes,
          ha='left', va='bottom')
@@ -627,7 +627,7 @@ for run, (T, t, I) in saxs.items():
         half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
 bx1.set_xscale('log')
 bx1.set_yscale('log')
-bx1.set_xlabel(r'$t_w\,\mathrm{e}^{\Delta T/T_s}$ (s)')
+bx1.set_xlabel(r'$t_w\,\exp[(T-T_0)/T_s]$ (s)')
 bx1.set_ylabel(r'Low-$Q$ Intensity (mm$^{-1}$)')
 add_minor_grid(bx1)
 
@@ -664,6 +664,7 @@ for k in range(4):
     a_raw = fig2.add_subplot(gs2[0, k])
     a_col = fig2.add_subplot(gs2[1, k])
     raw_panel(a_raw, qi)
+    a_raw.set_xticks([0, 4000, 8000])  # five labels crowd these narrow panels
     a_raw.set_title(f'$Q$ = {QVALS[qi]:.5f} ' + r'$\AA^{-1}$', fontsize=plt.rcParams['font.size'])
     for run, (T, t, F, E) in series.items():
         a_col.errorbar(t * np.exp((T - T_REF) / TS), F[:, qi], yerr=E[:, qi], fmt='o',
@@ -675,7 +676,7 @@ for k in range(4):
     a_col.set_xscale('log')
     a_col.set_xlim(5e2, 1e5)
     a_col.set_ylim(*YLIM_F)
-    a_col.set_xlabel(r'$t_w\,\mathrm{e}^{\Delta T/T_s}$ (s)')
+    a_col.set_xlabel(r'$t_w\,\exp[(T-T_0)/T_s]$ (s)')
     a_col.set_ylabel(r'Fast Fraction, $f$')
     add_minor_grid(a_col)
     raw_axes.append(a_raw)
