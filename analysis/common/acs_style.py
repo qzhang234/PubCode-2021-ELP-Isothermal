@@ -4,7 +4,7 @@ The numbers come from Appendix 2, "Preparing Graphics", of the ACS author
 guide: single-column graphics up to 3.33 in, double-column up to 7.0 in,
 lettering at least 4.5 pt in Helvetica or Arial, lines at least 0.5 pt.  The
 style was kept for the PNAS submission; see the repository README.  Every
-figure is drawn at exactly one of the two column widths and embedded at
+figure is drawn at exactly one of the column widths below and embedded at
 natural size, so the 8 pt lettering drawn here is 8 pt in print.
 """
 
@@ -21,6 +21,8 @@ from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
 # --- geometry (in) ---
 SINGLE_COL = 3.33     # 240 pt
 DOUBLE_COL = 7.00     # 504 pt
+DOUBLE_COL_NARROW = 5.00   # 360 pt: inside the 300-504 pt double-column range;
+                           # used only where two panels must come out square (Fig. 4)
 MAX_DEPTH = 9.167     # 660 pt, including the caption
 
 # --- type ---
@@ -228,6 +230,8 @@ def save_fig(fig, path):
         width_ok = 'single'
     elif abs(w - DOUBLE_COL) < 0.01:
         width_ok = 'double'
+    elif abs(w - DOUBLE_COL_NARROW) < 0.01:
+        width_ok = 'double (narrow)'
     else:
         width_ok = 'OFF-SPEC'
     if h <= MAX_DEPTH:

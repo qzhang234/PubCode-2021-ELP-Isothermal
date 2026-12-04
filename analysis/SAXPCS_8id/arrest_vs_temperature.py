@@ -1,13 +1,21 @@
-"""Figure 3 (file Figure4_Arrest_vs_Temperature.pdf) and SI Fig. S9 (file
+"""Figure 3 (file Figure4_Arrest_vs_Temperature.pdf), Figure 4 (file
+Figure5_Assembly_Leads_Arrest.pdf) and SI Fig. S9 (file
 FigureS11_Collapse_AllQ.pdf): how the rate of arrest depends on temperature,
-the one rescaling of the waiting time that collapses it, and the low-Q SAXS of
-the same groups on the same clock.  Prints the numbers the text quotes.
+the one rescaling of the waiting time that collapses it, the activation energy
+that follows, and the low-Q SAXS of the same groups on the same clock.  Prints
+the numbers the text quotes.
 
-Figure 3: (a) f at the lowest Q against t_w; (b) the same f against
-X = t_w exp[(T - T0)/T_s] with one master curve f = A / [1 + (X/X_c)^n] fitted
-to all four isothermal experiments; (c) the low-Q band intensity against X with
-the T_s of (b).  SI Fig. S9: the four higher Q bins, raw and rescaled, the T_s
-that collapses each bin on its own, and each bin's X_c at the T_s of (b).
+Figure 3: (a) f at the lowest Q against t_w, with the half-arrest points;
+(b) the same f against X = t_w exp[(T - T0)/T_s] with one master curve
+f = A / [1 + (X/X_c)^n] fitted to all four isothermal experiments; (c) the
+time to half arrest of the three samples that arrest against T, with the
+band of slopes set by the T_s of each Q bin and the band set by the
+calorimetric activation energy of poly(VPAVG).
+Figure 4: (a) the low-Q band intensity of every group against X with the T_s
+of Figure 3b; (b) f at the lowest Q of every fitted group against the low-Q
+intensity of the same group, with no rescaling.
+SI Fig. S9: the four higher Q bins, raw and rescaled, the T_s that collapses
+each bin on its own, and each bin's X_c at the T_s of Figure 3b.
 
 T0 = 28.00 C is a convention: it slides the curve along X and leaves T_s
 unchanged.  Reads data_2021-3/ only; the README describes the analysis.
@@ -21,14 +29,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
+from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
 from scipy.optimize import least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..'))
-from common.acs_style import (DOUBLE_COL, MS, MS_SPARSE, MEW, LW_THIN, LW_DATA,  # noqa: E402
-                              apply_style, add_minor_grid, hsv_colors, key_rows,
-                              label_panels, save_fig)
+from common.acs_style import (DOUBLE_COL, DOUBLE_COL_NARROW, MS, MS_SPARSE, MEW,  # noqa: E402
+                              LW_THIN, LW_DATA, apply_style, add_minor_grid, hsv_colors,
+                              key_rows, label_panels, save_fig)
 import xpcs_fit                                                           # noqa: E402
 from nexus_read import read_start_time, read_g2                           # noqa: E402
 from series_2021_3 import (DATA, BAND, T_HUES, T_MARKERS, abs_iq, acquisitions,  # noqa: E402
@@ -401,6 +410,70 @@ print(f'   the desolvation transition (Reguera 2003, Friedman E_a 220-480 kJ/mol
       f'{R_GAS * T_MEAN**2 / 480e3:.2f}-{R_GAS * T_MEAN**2 / 220e3:.2f} K')
 
 
+# --- the time to half arrest against temperature (Figure 3c) ------------------
+# The three measured times are compared with two ranges of slope, each drawn
+# through the same point, the mean temperature of the three and the geometric
+# mean of their times, so that only slopes are compared.  The gray band spans
+# the T_s of the five Q bins, each widened by its bootstrap s.d.; the hatched
+# band spans the calorimetric activation energies of poly(VPAVG) in water
+# (Reguera 2003, Friedman analysis), converted with T_s = R T^2 / E_a.
+HALF_T = np.array(sorted(HALF))                                  # C
+HALF_TIME = np.array([HALF[T][0] for T in HALF_T])               # s
+T_COMMON = float(np.mean(HALF_T))
+TIME_COMMON = float(np.exp(np.mean(np.log(HALF_TIME))))
+TS_THREE = -1.0 / np.polyfit(HALF_T, np.log(HALF_TIME), 1)[0]   # K, from the three times alone
+TS_BAND_LO = float(np.min(TS_BIN - TS_BIN_ERR))
+TS_BAND_HI = float(np.max(TS_BIN + TS_BIN_ERR))
+EA_CAL_LO = 220e3                      # J/mol, beyond 85% conversion
+EA_CAL_HI = 480e3                      # J/mol, at the onset of the transition
+TS_CAL_LO = R_GAS * T_MEAN**2 / EA_CAL_HI
+TS_CAL_HI = R_GAS * T_MEAN**2 / EA_CAL_LO
+
+
+def half_arrest_line(T_c, ts):
+    """Time to half arrest at T_c (C) for a scaling temperature ts, through the common point."""
+    return TIME_COMMON * np.exp(-(T_c - T_COMMON) / ts)
+
+
+print(f'\nFigure 3c: the three half-arrest times, both bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
+print(f'   the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = E_a '
+      f'{R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6:.2f} MJ/mol')
+print(f'   calorimetry {EA_CAL_LO / 1e3:.0f}-{EA_CAL_HI / 1e3:.0f} kJ/mol = T_s {TS_CAL_LO:.2f}-{TS_CAL_HI:.2f} K; '
+      f'over 0.5 K it would change the time {np.exp(0.5 / TS_CAL_HI):.2f}-{np.exp(0.5 / TS_CAL_LO):.2f}x, '
+      f'against the measured {HALF_TIME[0] / HALF_TIME[-1]:.1f}x')
+print(f'   the three times alone: T_s {TS_THREE:.3f} K = E_a {R_GAS * T_MEAN**2 / TS_THREE / 1e6:.2f} MJ/mol; '
+      f'the middle point lies {100 * (HALF_TIME[1] / np.sqrt(HALF_TIME[0] * HALF_TIME[2]) - 1):+.1f}% '
+      f'off the line through the outer two')
+T_AXIS = 273.15 + np.linspace(28.1, 28.9, 161)                  # K, the axis of Figure 3c
+ln_arrhenius = EA / (R_GAS * T_AXIS)                             # ln of the Arrhenius time, up to a constant
+bend = ln_arrhenius - np.polyval(np.polyfit(T_AXIS, ln_arrhenius, 1), T_AXIS)
+print(f'   on the linear T axis an Arrhenius law with E_a = {EA / 1e6:.2f} MJ/mol is straight to within '
+      f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
+
+# --- the low-Q intensity of each fitted group (Figure 4b) ---------------------
+# f and the intensity of a group are paired by the group midpoint.  No rescaling
+# enters: if f = F(X) and I = G(X) with one X, then f against I is one curve at
+# every temperature, and the curves would fan out by temperature otherwise.
+I_OF_FIT = {}
+for run, (T, t_fit, F, E) in series.items():
+    T_s, t_all, I_all = saxs[run]
+    matched = []
+    for tw in t_fit:
+        hits = np.nonzero(t_all == tw)[0]
+        if len(hits) != 1:
+            raise ValueError(f'{run}: the fitted group at t_w {tw:.0f} s matches {len(hits)} SAXS groups')
+        matched.append(I_all[hits[0]])
+    I_OF_FIT[run] = np.array(matched)
+print('\nFigure 4b: f at the lowest Q against the low-Q intensity of the same group')
+for run, (T, t, F, E) in series.items():
+    print(f'   {T:.2f} C: first group f {F[0, Q0]:.2f} at {I_OF_FIT[run][0]:.1f} mm^-1, '
+          f'last f {F[-1, Q0]:.2f} at {I_OF_FIT[run][-1]:.1f} mm^-1')
+I_START = saxs['H0402_D8_280C10p'][2][0]
+I_HALF_ALL = [HALF[T][1] for T in HALF_T]
+print(f'   the first group at 28.00 C has {I_START:.2f} mm^-1; half arrest comes at {min(I_HALF_ALL):.1f}-'
+      f'{max(I_HALF_ALL):.1f} mm^-1, {min(I_HALF_ALL) / I_START:.0f}-{max(I_HALF_ALL) / I_START:.0f}x that')
+
+
 # --- figures ------------------------------------------------------------------
 apply_style()
 COLORS = {}
@@ -412,6 +485,8 @@ for k in range(len(run_names)):
     MARK[run_names[k]] = T_MARKERS[k]
 YLIM_F = (-0.08, 1.15)
 T_TITLE = r'$T$ (°C)'
+STAR_MS = MS_SPARSE + 3.5
+STAR_MEW = 0.8                         # pt, heavier than other marker edges, so a hollow star reads
 
 
 def master(xs, A, lxc, n):
@@ -449,13 +524,36 @@ def temperature_handles(marker=None, ms=MS):
     return handles
 
 
+def run_of(T):
+    """The isothermal experiment held at T (C)."""
+    for run, T_run in RUNS.items():
+        if T_run == T:
+            return run
+    raise ValueError(f'no isothermal experiment at {T} C')
+
+
+def half_star(ax, x, y, run):
+    """A hollow star in the colour of run at a half-arrest point.  Hollow, so
+    that stars which overlap stay visible."""
+    ax.plot(x, y, '*', color=COLORS[run], mfc='none', mew=STAR_MEW, ms=STAR_MS, zorder=5)
+
+
+STAR_HANDLE = Line2D([], [], ls='none', marker='*', color='k', mfc='none', mew=STAR_MEW, ms=STAR_MS,
+                     label='half arrested')
+
+
 # ---- Figure 3 ------------------------------------------------------------------
 fig = plt.figure(figsize=(DOUBLE_COL, 3.0))
 gs = GridSpec(1, 3, figure=fig, left=0.068, right=0.99, top=0.91, bottom=0.295, wspace=0.36)
 ax1 = fig.add_subplot(gs[0, 0])
 ax2 = fig.add_subplot(gs[0, 1])
 ax3 = fig.add_subplot(gs[0, 2])
+
+# (a) the arrest as measured, with the half-arrest level and points
 raw_panel(ax1, Q0, MARK, MS_SPARSE)
+ax1.axhline(0.5, color='0.35', lw=LW_THIN, ls='--', zorder=1)
+for T in HALF_T:
+    half_star(ax1, HALF[T][0], 0.5, run_of(T))
 
 # (b) the largest length scale of every isothermal experiment on one clock
 for run, (T, t, F, E) in series.items():
@@ -473,24 +571,87 @@ ax2.text(0.04, 0.05, f'$T_s$ = {TS:.2f} $\\pm$ {TS_UNC:.2f} K', transform=ax2.tr
          ha='left', va='bottom')
 add_minor_grid(ax2)
 
-# (c) the SAXS of the same groups, on the clock of (b)
+# (c) the time to half arrest against T, with both bands of slope through the common point
+T_LINE = np.linspace(28.1, 28.9, 50)
+ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO), half_arrest_line(T_LINE, TS_CAL_HI),
+                 facecolor='none', edgecolor='0.6', hatch='////', lw=0, zorder=1)
+ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BAND_LO), half_arrest_line(T_LINE, TS_BAND_HI),
+                 color='0.35', alpha=0.4, lw=0, zorder=2)
+for T in HALF_T:
+    half_star(ax3, T, HALF[T][0], run_of(T))
+ax3.set_yscale('log')
+ax3.set_xlim(28.1, 28.9)
+ax3.set_ylim(3e2, 3e4)
+ax3.set_xlabel(r'$T$ (°C)')
+ax3.set_ylabel(r'Time to Half Arrest (s)')
+add_minor_grid(ax3)
+ax3.xaxis.set_major_locator(FixedLocator([28.25, 28.5, 28.75]))
+ax3.xaxis.set_major_formatter(FixedFormatter(['28.25', '28.50', '28.75']))
+ax3.xaxis.set_minor_locator(FixedLocator([28.125, 28.375, 28.625, 28.875]))
+ax3.xaxis.set_minor_formatter(NullFormatter())
+# Each label points at the middle of its band.
+EA_BAND_LO = R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6
+EA_BAND_HI = R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6
+T_TIP = 28.37
+tip = np.sqrt(half_arrest_line(T_TIP, TS_BAND_LO) * half_arrest_line(T_TIP, TS_BAND_HI))
+ax3.annotate(f'This work\n{EA_BAND_LO:.1f}–{EA_BAND_HI:.1f} MJ/mol', xy=(T_TIP, tip), xytext=(28.45, 8e3),
+             ha='left', va='bottom', color='0.2',
+             arrowprops=dict(arrowstyle='-|>', color='0.2', lw=LW_THIN, mutation_scale=6,
+                             shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
+T_TIP_CAL = 28.20
+tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO) * half_arrest_line(T_TIP_CAL, TS_CAL_HI))
+ax3.annotate(f'Calorimetry\n{EA_CAL_LO / 1e6:.2f}–{EA_CAL_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_CAL, tip_cal),
+             xytext=(28.13, 4.2e2), ha='left', va='bottom', color='0.4',
+             arrowprops=dict(arrowstyle='-|>', color='0.4', lw=LW_THIN, mutation_scale=6,
+                             shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
+label_panels([ax1, ax2, ax3])
+key_rows(fig, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])], y=0.005)
+save_fig(fig, os.path.join(HERE, 'Figure4_Arrest_vs_Temperature.pdf'))
+
+# ---- Figure 4 ------------------------------------------------------------------
+# Drawn at the narrow double-column width, so that both panels come out square:
+# 0.5 in at the left, 0.65 in between and 0.1 in at the right leave axes of
+# 1.87 by 1.85 in.
+fig4 = plt.figure(figsize=(DOUBLE_COL_NARROW, 3.0))
+gs4 = GridSpec(1, 2, figure=fig4, left=0.5 / DOUBLE_COL_NARROW, right=1 - 0.1 / DOUBLE_COL_NARROW,
+               top=0.91, bottom=0.295, wspace=0.35)
+bx1 = fig4.add_subplot(gs4[0, 0])
+bx2 = fig4.add_subplot(gs4[0, 1])
+
+# (a) the SAXS of every group at the target, on the clock of Figure 3b
 for run, (T, t, I) in saxs.items():
-    ax3.plot(t * np.exp((T - T_REF) / TS), I, MARK[run], color=COLORS[run], ms=MS_SPARSE, mfc='none',
+    bx1.plot(t * np.exp((T - T_REF) / TS), I, MARK[run], color=COLORS[run], ms=MS_SPARSE, mfc='none',
              mew=MEW, zorder=3)
     if T in HALF:
         t_half, I_half = HALF[T]
-        ax3.plot(t_half * np.exp((T - T_REF) / TS), I_half, '*', color=COLORS[run], mec='k', mew=MEW,
-                 ms=MS_SPARSE + 3.5, zorder=4)
-ax3.set_xscale('log')
-ax3.set_yscale('log')
-ax3.set_xlabel(r'$t_w\,\mathrm{e}^{\Delta T/T_s}$ (s)')
-ax3.set_ylabel(r'Low-$Q$ Intensity (mm$^{-1}$)')
-add_minor_grid(ax3)
-label_panels([ax1, ax2, ax3])
-star = Line2D([], [], ls='none', marker='*', color='0.7', mec='k', mew=MEW, ms=MS_SPARSE + 3.5,
-              label=r'half arrested')
-key_rows(fig, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [star])], y=0.005)
-save_fig(fig, os.path.join(HERE, 'Figure4_Arrest_vs_Temperature.pdf'))
+        half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
+bx1.set_xscale('log')
+bx1.set_yscale('log')
+bx1.set_xlabel(r'$t_w\,\mathrm{e}^{\Delta T/T_s}$ (s)')
+bx1.set_ylabel(r'Low-$Q$ Intensity (mm$^{-1}$)')
+add_minor_grid(bx1)
+
+# (b) f of each fitted group against the low-Q intensity of the same group: no rescaling
+bx2.axhline(0.5, color='0.35', lw=LW_THIN, ls='--', zorder=1)
+for run, (T, t, F, E) in series.items():
+    bx2.errorbar(I_OF_FIT[run], F[:, Q0], yerr=E[:, Q0], fmt=MARK[run], color=COLORS[run],
+                 ms=MS_SPARSE, mfc='none', mew=MEW, ls='none', elinewidth=LW_THIN,
+                 capsize=1.0, capthick=LW_THIN, zorder=3)
+    if T in HALF:
+        half_star(bx2, HALF[T][1], 0.5, run)
+bx2.set_xscale('log')
+bx2.set_xlim(1.6, 14.0)
+bx2.set_ylim(*YLIM_F)
+bx2.set_xlabel(r'Low-$Q$ Intensity (mm$^{-1}$)')
+bx2.set_ylabel(r'Fast Fraction, $f$')
+add_minor_grid(bx2)
+bx2.xaxis.set_major_locator(FixedLocator([2, 3, 5, 10]))
+bx2.xaxis.set_major_formatter(FixedFormatter(['2', '3', '5', '10']))
+bx2.xaxis.set_minor_locator(FixedLocator([4, 6, 7, 8, 9]))
+bx2.xaxis.set_minor_formatter(NullFormatter())
+label_panels([bx1, bx2])
+key_rows(fig4, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])], y=0.005)
+save_fig(fig4, os.path.join(HERE, 'Figure5_Assembly_Leads_Arrest.pdf'))
 
 # ---- SI Fig. S9 ----------------------------------------------------------------
 fig2 = plt.figure(figsize=(DOUBLE_COL, 6.9))

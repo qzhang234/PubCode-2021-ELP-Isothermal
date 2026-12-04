@@ -51,8 +51,8 @@ export MKL_CBWR := COMPATIBLE
 # --- data-derived figures: script -> outputs --------------------------------
 # The file names keep an earlier numbering; the printed numbers come from the
 # labels in main.tex and si.tex.  Figure3_* is Fig. 2, Figure4_* Fig. 3,
-# FigureS2 Fig. S2, FigureS6 Fig. S3, FigureS7-S10 Figs. S4-S7, FigureS12
-# Fig. S8 and FigureS11 Fig. S9.
+# Figure5_* Fig. 4, FigureS2 Fig. S2, FigureS6 Fig. S3, FigureS7-S10
+# Figs. S4-S7, FigureS12 Fig. S8 and FigureS11 Fig. S9.
 F_CALIB   := $(ANA)/SAXPCS_8id/FigureS2_Calibration.pdf
 F_RAD     := $(ANA)/Rad_Dam_Check/FigureS6_Flux_Control.pdf
 F_TSERIES := $(ANA)/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf \
@@ -62,6 +62,7 @@ F_TSERIES := $(ANA)/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf \
              $(ANA)/SAXPCS_8id/FigureS10_Temperature_2875.pdf \
              $(ANA)/SAXPCS_8id/FigureS12_Fast_Mode.pdf
 F_ARREST  := $(ANA)/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf \
+             $(ANA)/SAXPCS_8id/Figure5_Assembly_Leads_Arrest.pdf \
              $(ANA)/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf
 
 FIGURES :=$(F_CALIB) $(F_RAD) $(F_TSERIES) $(F_ARREST)
@@ -96,7 +97,7 @@ $(F_TSERIES) &: $(ANA)/SAXPCS_8id/temperature_series_2021-3.py $(ANA)/SAXPCS_8id
                 $(TSERIES_DATA) $(COMMON) $(XFIT) $(NEXUS) $(SERIES)
 	cd $(ANA)/SAXPCS_8id && $(PY) temperature_series_2021-3.py
 
-# Fig. 3 and Fig. S9, from the four isothermal experiments
+# Figs. 3 and 4 and Fig. S9, from the four isothermal experiments
 $(F_ARREST) &: $(ANA)/SAXPCS_8id/arrest_vs_temperature.py $(ANA)/SAXPCS_8id/abs_xsec.py \
              $(TSERIES_DATA) $(COMMON) $(XFIT) $(NEXUS) $(SERIES)
 	cd $(ANA)/SAXPCS_8id && $(PY) arrest_vs_temperature.py

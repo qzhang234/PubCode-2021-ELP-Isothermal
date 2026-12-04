@@ -29,7 +29,7 @@ live under `analysis/`:
 | Figure name in `.tex` | Actual location |
 |---|---|
 | `Setup.pdf` (Fig. 1), `FigureS1b_SDS_PAGE.png` | `manuscript/figures/` |
-| `Figure3_Isothermal_SAXPCS.pdf`, `Figure4_Arrest_vs_Temperature.pdf`, `FigureS2_Calibration.pdf`, `FigureS7`-`S10_Temperature_*.pdf`, `FigureS11_Collapse_AllQ.pdf`, `FigureS12_Fast_Mode.pdf` | `analysis/SAXPCS_8id/` |
+| `Figure3_Isothermal_SAXPCS.pdf`, `Figure4_Arrest_vs_Temperature.pdf`, `Figure5_Assembly_Leads_Arrest.pdf`, `FigureS2_Calibration.pdf`, `FigureS7`-`S10_Temperature_*.pdf`, `FigureS11_Collapse_AllQ.pdf`, `FigureS12_Fast_Mode.pdf` | `analysis/SAXPCS_8id/` |
 | `FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/` |
 
 The file names carry an earlier numbering; the printed numbers come from the

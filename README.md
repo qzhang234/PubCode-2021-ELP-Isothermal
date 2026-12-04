@@ -36,6 +36,7 @@ directories on `TEXINPUTS`.
 | Fig. 1 | `manuscript/figures/Setup.pdf` | not generated: the approved illustrator schematic | -- |
 | Fig. 2 | `analysis/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf` | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | `data_2021-3/` |
 | Fig. 3 | `analysis/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf` | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | `data_2021-3/` |
+| Fig. 4 | `analysis/SAXPCS_8id/Figure5_Assembly_Leads_Arrest.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 | Supplementary Fig. 1 | (a) typeset in `si.tex`; (b) `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
 | Supplementary Fig. 2 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |
 | Supplementary Fig. 3 | `analysis/Rad_Dam_Check/FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | `Rad_Dam_Check/cluster_results/`, `Pind_calibration.csv` |
@@ -44,7 +45,7 @@ directories on `TEXINPUTS`.
 | Supplementary Fig. 9 | `analysis/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 
 Fig. 2 is the top row of Supplementary Fig. 6: the same 28.50 °C fits, drawn twice by one
-script. Every correlation-function fit behind Figs. 2 and 3 and Supplementary Figs. 4-9 is Equation
+script. Every correlation-function fit behind Figs. 2 to 4 and Supplementary Figs. 4-9 is Equation
 2 of the main text, fitted by one function, `fit_seeded()` in
 `analysis/SAXPCS_8id/xpcs_fit.py`, in both figure scripts.
 
@@ -53,7 +54,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Note 6: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same clock, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, and the bond number N from published calorimetric enthalpies, scaled to 30 repeats with the chain-length dependence read from Girotti et al. 2004, Fig. 4 (Supplementary Note 6.6) | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same clock, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the bond number N from published calorimetric enthalpies, scaled to 30 repeats with the chain-length dependence read from Girotti et al. 2004, Fig. 4 (Supplementary Note 6.6), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 4.3 and 6.2); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
@@ -74,7 +75,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── data_2021-3/                  committed reduced data (127 MB): 85 averaged NeXus files
 │   │   │                                 and trace_2021-3.csv, one row per acquisition
 │   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Supplementary Figs. 4-8
-│   │   ├── arrest_vs_temperature.py      figure script: Fig. 3, Supplementary Fig. 9
+│   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 and 4, Supplementary Fig. 9
 │   │   ├── calibration_figure.py         figure script: Supplementary Fig. 2
 │   │   ├── general_model_check.py        robustness numbers, no figure
 │   │   ├── contrast_2021-3.py            speckle contrast, no figure
@@ -133,7 +134,7 @@ login logs carried over from the acquisition account; nothing here uses them.
     --> reduce_babnigg202110.py + average_ranges.py   groups of 100 acquisitions, two outlier cuts
 analysis/SAXPCS_8id/data_2021-3/               committed; everything below runs from here
     --> temperature_series_2021-3.py  --> Fig. 2, Supplementary Figs. 4-8
-    --> arrest_vs_temperature.py      --> Fig. 3, Supplementary Fig. 9
+    --> arrest_vs_temperature.py      --> Figs. 3 and 4, Supplementary Fig. 9
     --> general_model_check.py, contrast_2021-3.py  --> numbers on stdout
 abs_xsec.py constants                 --> calibration_figure.py   --> Supplementary Fig. 2
 analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Supplementary Fig. 3
@@ -160,7 +161,7 @@ are averaged in groups of 100, with one group boundary placed at t_w = 0;
 `series_2021_3.py` stops if no group starts there. A group is placed at the
 midpoint of the acquisitions it averages. Placing it at its first acquisition
 instead would put the first group at about 6 s rather than about 300 s, more
-than a decade early on the logarithmic axes of Fig. 3, and would bias T_s low. Groups
+than a decade early on the logarithmic axes of Figs. 3 and 4, and would bias T_s low. Groups
 that start before t_w = 0 belong to the ramp and are not fitted.
 
 **Absolute intensity** (`abs_xsec.py`; Supplementary Note 3). I_abs(Q) = N_frames /
@@ -274,6 +275,21 @@ of log I about one cubic in log X. A sample is half arrested when f at the lowes
 interpolated linearly between the two groups that bracket it. The script also
 prints the same reading for thresholds of 0.3 to 0.7 and for four other Q
 bands.
+
+**The time to half arrest against temperature, and arrest against structure**
+(`arrest_vs_temperature.py`; Supplementary Note 6.5). Fig. 3c plots the three
+measured half-arrest times on a logarithmic axis against T. Both bands of
+slope pass through the mean temperature of the three points and the geometric
+mean of their times, so only slopes are compared. The gray band spans the T_s
+of the five Q bins, each widened by its bootstrap s.d. (0.221-0.286 K, i.e.
+E_a = 2.6-3.4 MJ/mol by E_a = R T^2/T_s at 301.5 K); the hatched band spans the
+calorimetric activation energies of poly(VPAVG) in water, 220-480 kJ/mol
+(T_s = 1.57-3.44 K). The 28.00 °C sample never reached f = 0.5 and is left
+out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
+intensity of the same group, matched by the group midpoint; the script stops
+if a midpoint matches more or fewer than one SAXS group. Fig. 4 is drawn at
+5.0 in rather than 7.0 in, so that its two panels come out square
+(`DOUBLE_COL_NARROW` in `acs_style.py`).
 
 **Robustness** (`general_model_check.py`, `make robustness`). The collapse is
 repeated with f from five versions of the fit, listed in the script's
