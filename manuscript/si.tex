@@ -278,22 +278,39 @@ Equating Equations~\ref{eq:si-slope} and \ref{eq:si-arrhenius} gives
 \end{equation}
 Across the 0.75~K spanned here $1/T$ changes by only 0.25\%, so the exponential rescaling and the Arrhenius form describe the data equally well. At the mean temperature, $T=301.5$~K, $T_s=0.24\pm0.02$~K gives $E_a=(1.24\pm0.11)\times10^{3}\,k_\mathrm{B}T$, or $3.12\pm0.27$~MJ/mol, the uncertainty propagated from $T_s$.
 
-\textbf{Transition-state theory.} The rate of a thermally activated step is
-\begin{align}
- k&=\frac{k_\mathrm{B}T}{h}\exp\!\left(-\frac{\Delta G^\ddagger}{k_\mathrm{B}T}\right),\label{eq:si-eyring}\\
- \Delta G^\ddagger&=\Delta H^\ddagger-T\Delta S^\ddagger,\label{eq:si-dg}
-\end{align}
-where $h$ is Planck's constant and $\Delta G^\ddagger$, $\Delta H^\ddagger$ and $\Delta S^\ddagger$ are the free energy, enthalpy and entropy of activation. Taking the derivative of $\ln k$, with $\Delta H^\ddagger$ and $\Delta S^\ddagger$ constant over the narrow range of temperature,
+\textbf{Transition-state theory.} The Eyring equation of transition-state theory gives the rate of a thermally activated step as
 \begin{equation}
- E_a=k_\mathrm{B}T^2\,\frac{\mathrm{d}\ln k}{\mathrm{d}T}=\Delta H^\ddagger+k_\mathrm{B}T.
- \label{eq:si-dh}
+ k=\frac{k_\mathrm{B}T}{h}\exp\!\left(-\frac{\Delta G^\ddagger}{k_\mathrm{B}T}\right),
+ \label{eq:si-eyring}
 \end{equation}
-The Arrhenius slope therefore gives the enthalpy of activation, $\Delta H^\ddagger=3.12$~MJ/mol, but not the entropy. The free energy of activation follows from the rate of arrest itself. Taking the waiting time $t_{1/2}$ at which $f$ at the lowest $Q$ falls to 0.5 as $1/k$,
+where $h$ is Planck's constant and $\Delta G^\ddagger$ is the free energy of activation. The free energy of activation follows from the rate of arrest itself. Taking the waiting time $t_{1/2}$ at which $f$ at the lowest $Q$ falls to 0.5 as $1/k$ and solving Equation~\ref{eq:si-eyring} for $\Delta G^\ddagger$ gives
 \begin{equation}
  \Delta G^\ddagger=k_\mathrm{B}T\,\ln\!\left(\frac{k_\mathrm{B}T}{h}\,t_{1/2}\right).
  \label{eq:si-dgnum}
 \end{equation}
-For $t_{1/2}=6090$, 2220 and \SI{825}{\second} at 28.25, 28.50 and \SI{28.75}{\degreeCelsius}, $\Delta G^\ddagger$ is 38.2, 37.2 and 36.2~$k_\mathrm{B}T$, or 96, 93 and 91~kJ/mol. The entropy of activation is then
+For $t_{1/2}=6090$, 2220 and \SI{825}{\second} at 28.25, 28.50 and \SI{28.75}{\degreeCelsius}, $\Delta G^\ddagger$ is 38.2, 37.2 and 36.2~$k_\mathrm{B}T$, or 96, 93 and 91~kJ/mol.
+
+The free energy of activation combines an enthalpy and an entropy of activation, $\Delta H^\ddagger$ and $\Delta S^\ddagger$,
+\begin{equation}
+ \Delta G^\ddagger=\Delta H^\ddagger-T\Delta S^\ddagger,
+ \label{eq:si-dg}
+\end{equation}
+and the temperature dependence of the rate separates the two. Substituting Equation~\ref{eq:si-dg} into Equation~\ref{eq:si-eyring} and taking the logarithm gives
+\begin{equation}
+ \ln k=\ln\frac{k_\mathrm{B}}{h}+\ln T-\frac{\Delta H^\ddagger}{k_\mathrm{B}T}+\frac{\Delta S^\ddagger}{k_\mathrm{B}}.
+ \label{eq:si-lnk}
+\end{equation}
+With $\Delta H^\ddagger$ and $\Delta S^\ddagger$ taken as constant over the 0.75~K spanned here, only the second and third terms of Equation~\ref{eq:si-lnk} change with temperature, and its derivative is
+\begin{equation}
+ \frac{\mathrm{d}\ln k}{\mathrm{d}T}=\frac{1}{T}+\frac{\Delta H^\ddagger}{k_\mathrm{B}T^2}.
+ \label{eq:si-dlnk}
+\end{equation}
+Equation~\ref{eq:si-arrhenius} relates $E_a$ to the same derivative, $E_a=k_\mathrm{B}T^2\,\mathrm{d}\ln k/\mathrm{d}T$, so multiplying Equation~\ref{eq:si-dlnk} by $k_\mathrm{B}T^2$ gives
+\begin{equation}
+ E_a=\Delta H^\ddagger+k_\mathrm{B}T.
+ \label{eq:si-dh}
+\end{equation}
+The term $k_\mathrm{B}T$ comes from the factor $T$ in the prefactor $k_\mathrm{B}T/h$ of Equation~\ref{eq:si-eyring}. Per mole it is $RT=2.5$~kJ/mol at 301.5~K, less than 0.1\% of $E_a$, so the Arrhenius slope gives the enthalpy of activation, $\Delta H^\ddagger=3.12$~MJ/mol, but not the entropy. With $\Delta G^\ddagger$ from Equation~\ref{eq:si-dgnum} and $\Delta H^\ddagger$ from Equation~\ref{eq:si-dh}, Equation~\ref{eq:si-dg} gives the entropy of activation at each of the three temperatures,
 \begin{equation}
  T\Delta S^\ddagger=\Delta H^\ddagger-\Delta G^\ddagger=3.02~\mathrm{MJ\,mol^{-1}},
  \label{eq:si-ds}
@@ -309,7 +326,7 @@ and a stage $\tilde{t}$ of the master curve is reached after the $t_w$ of Equati
 
 \textbf{Collective bond number.} In scenario A of the main text, each repeat that changes state in the rate-limiting step adds its transition enthalpy to the activation enthalpy, so
 \begin{align}
- N&\approx\frac{E_a}{\Delta H},\label{eq:si-n}\\
+ N&\approx\frac{E_a}{\Delta H},\label{eq:si-n}\\[6pt]
  \Delta H&=\Delta h\,M,\label{eq:si-dhrepeat}
 \end{align}
 where $\Delta h$ is the transition enthalpy per gram measured by calorimetry and $M=423.5$~g/mol is the mass of one VPAVG repeat. Calorimetry on heating in water exists only for chains longer than \VPAVG: 6.52~cal/g (27.3~J/g) for synthetic poly(VPAVG) retained by a 50~kDa dialysis membrane (more than 118 repeats),\cite{Luan1991-bp} 34~J/g for synthetic poly(VPAVG) of $M_n=74.8$~kDa (about 177 repeats)\cite{Reguera2003-ma} and 34~J/g for recombinant (VPAVG)$_{62}$.\cite{Ribeiro2009-bj} The transition enthalpy per gram of a related ELP, [(VPGVG)$_2$VPGEG(VPGVG)$_2$]$_n$ at pH 2.5, rises with chain length as 4.49, 7.82, 8.24, 8.87 and 9.03~J/g at 25, 45, 75, 150 and 225 pentapeptides, values read from Fig.~4 of Ref.~\citenum{Girotti2004-ma}. Writing $\Delta h_G(n)$ for that dependence, interpolated linearly in the number $n$ of pentapeptides, each long-chain value is scaled to 30 repeats as
