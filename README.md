@@ -37,7 +37,7 @@ directories on `TEXINPUTS`.
 | Fig. 2 | `analysis/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf` | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | `data_2021-3/` |
 | Fig. 3 | `analysis/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf` | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | `data_2021-3/` |
 | Fig. 4 | `analysis/SAXPCS_8id/Figure5_Assembly_Leads_Arrest.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
-| Supplementary Fig. 1 | (a) typeset in `si.tex`; (b) `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
+| Supplementary Fig. 1 | panel a typeset in `si.tex`; panel b `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
 | Supplementary Fig. 2 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |
 | Supplementary Fig. 3 | `analysis/Rad_Dam_Check/FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | `Rad_Dam_Check/cluster_results/`, `Pind_calibration.csv` |
 | Supplementary Figs. 4-7 | `analysis/SAXPCS_8id/FigureS7_Temperature_2800.pdf` to `FigureS10_Temperature_2875.pdf`, one per temperature | `temperature_series_2021-3.py` | `data_2021-3/` |
@@ -247,14 +247,14 @@ and 1e-2 s is at most 0.016, a noise limit carried over from an earlier
 analysis, and kept when its reduced chi^2 is below 10; 34 groups pass. Where f
 at the lowest Q is below 0.25 the fast decay is too weak to fix a rate, and D0
 is drawn as an open grey star and left out of the quoted rate ranges. Arrest
-counts as under way once f at the lowest Q falls below 0.85. Panel (a) shows
+counts as under way once f at the lowest Q falls below 0.85. Panel a shows
 the SAXS of every group at the target, 38 in all: circles where g2 was fitted,
 triangles where it was too noisy to fit (the first three groups at 28.00 C and
 the first at 28.25 C), with the 6 C reference and the ~20 C reference (the
 earliest group of each run, its first 20 ramp acquisitions, the level the text
 quotes ratios against). The colour scale spans every group at the target. When an isothermal experiment
-has more than seven fitted groups, panels (b) and (d)-(g) show every second one
-and panel (c) all of them; the key lists the groups drawn in (b) and the
+has more than seven fitted groups, panels b and d-g show every second one
+and panel c all of them; the key lists the groups drawn in panel b and the
 triangles. The script prints the RTD range of each ~20 C reference
 (20.0-20.2 C), when acquisitions start (79.5-87.0 min before t_w = 0, at
 20.0 C), when the last one starts (2167-8478 s after t_w = 0, the length of

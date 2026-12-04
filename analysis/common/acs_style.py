@@ -100,15 +100,16 @@ def q_log_ticks(ax, axis='x'):
 
 
 def label_panels(axes, dx=-30, dy=5, start=0):
-    """Bold (a), (b), (c)... just outside the top-left corner of each axes.
+    """Bold a, b, c... just outside the top-left corner of each axes.
 
-    dx and dy are offsets in points, so every label sits the same distance from
-    its panel whatever the panel width.  start skips that many letters, for a
-    figure whose panels are labelled in two calls.
+    The letters stand alone, without parentheses: Nature Communications labels
+    panels a, b, c.  dx and dy are offsets in points, so every label sits the
+    same distance from its panel whatever the panel width.  start skips that
+    many letters, for a figure whose panels are labelled in two calls.
     """
     letters = 'abcdefghijklmnopqrstuvwxyz'[start:]
     for k in range(len(axes)):
-        axes[k].annotate(f'({letters[k]})', xy=(0, 1), xycoords='axes fraction',
+        axes[k].annotate(letters[k], xy=(0, 1), xycoords='axes fraction',
                          xytext=(dx, dy), textcoords='offset points',
                          fontsize=FONT_SIZE, fontweight='bold', va='bottom', ha='left')
 
