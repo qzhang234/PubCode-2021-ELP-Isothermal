@@ -405,10 +405,10 @@ for x_common in (3000.0, 6600.0):
     print(f'   t~ = {x_common:.0f} s: ' + '; '.join(cells))
     print(f'      relaxation time spread {spread:.1f}x, waiting time {wait_ratio:.1f}x over the same temperatures')
 
-# Bond number N = E_a / (transition enthalpy of one pentapeptide).
+# Bond number N = E_a / (transition enthalpy of one (VPAVG) pentapeptide).
 # Calorimetry exists only for long poly(VPAVG) chains in water: J/g on heating,
-# and the number of repeats per chain.
-M_REPEAT = 99.131 + 97.115 + 71.078 + 99.131 + 57.051   # g/mol, residues V P A V G
+# and the number of (VPAVG) pentapeptides per poly(VPAVG) chain.
+M_REPEAT = 99.131 + 97.115 + 71.078 + 99.131 + 57.051   # g/mol, one (VPAVG) pentapeptide
 CAL = 4.184                                            # J per cal
 DH_LONG = [('Luan & Urry 1991, synthetic, >50 kDa', 6.52 * CAL, 118),
            ('Reguera 2003, synthetic, Mn 74.8 kDa', 34.0, 74777 / M_REPEAT),
@@ -416,19 +416,20 @@ DH_LONG = [('Luan & Urry 1991, synthetic, >50 kDa', 6.52 * CAL, 118),
 # How the transition enthalpy of a related ELP, [(VPGVG)2 VPGEG (VPGVG)2]n at
 # pH 2.5, depends on chain length (Girotti 2004, Fig. 4, read off the plot):
 # pentapeptides per chain, and J/g.  Linear interpolation between its points
-# scales each long-chain value to 30 repeats.
+# scales each long-chain value to the 30 (VPAVG) pentapeptides of a
+# (VPAVG)30 chain.
 GIROTTI_N = np.array([25, 45, 75, 150, 225])
 GIROTTI_DH = np.array([4.49, 7.82, 8.24, 8.87, 9.03])
-N_REP = 30
-print(f'\nbond number N = E_a / dH per pentapeptide ({M_REPEAT:.2f} g/mol), chains = N / {N_REP}:')
+N_REP = 30                                             # (VPAVG) pentapeptides in one (VPAVG)30 chain
+print(f'\nbond number N = E_a / dH per (VPAVG) pentapeptide ({M_REPEAT:.2f} g/mol), (VPAVG)30 chains = N / {N_REP}:')
 for source, dh_g, n_chain in DH_LONG:
     scale = np.interp(N_REP, GIROTTI_N, GIROTTI_DH) / np.interp(n_chain, GIROTTI_N, GIROTTI_DH)
-    dh_long = dh_g * M_REPEAT              # J/mol per pentapeptide, long chain
-    dh_30 = dh_long * scale                # J/mol per pentapeptide, scaled to 30 repeats
-    print(f'   {source} ({n_chain:.0f} repeats): {dh_g:.1f} J/g = {dh_long / 1e3:.2f} kJ/mol '
-          f'({dh_long / (R_GAS * T_MEAN):.2f} k_B T) -> N {EA / dh_long:.0f}, {EA / dh_long / N_REP:.1f} chains; '
-          f'scaled to {N_REP} repeats (x{scale:.3f}): {dh_g * scale:.1f} J/g = {dh_30 / 1e3:.2f} kJ/mol -> '
-          f'N {EA / dh_30:.0f}, {EA / dh_30 / N_REP:.1f} chains')
+    dh_long = dh_g * M_REPEAT              # J/mol per (VPAVG) pentapeptide, long poly(VPAVG) chain
+    dh_30 = dh_long * scale                # J/mol per (VPAVG) pentapeptide, scaled to a (VPAVG)30 chain
+    print(f'   {source} ({n_chain:.0f} (VPAVG) pentapeptides): {dh_g:.1f} J/g = {dh_long / 1e3:.2f} kJ/mol '
+          f'({dh_long / (R_GAS * T_MEAN):.2f} k_B T) -> N {EA / dh_long:.0f}, {EA / dh_long / N_REP:.1f} (VPAVG)30 chains; '
+          f'scaled to {N_REP} (VPAVG) pentapeptides (x{scale:.3f}): {dh_g * scale:.1f} J/g = {dh_30 / 1e3:.2f} kJ/mol -> '
+          f'N {EA / dh_30:.0f}, {EA / dh_30 / N_REP:.1f} (VPAVG)30 chains')
 print(f'   Luan & Urry 1991: 0.5 M NaCl raises the enthalpy {3.01 / 2.76:.3f}-fold (2.76 -> 3.01 kcal/mol)')
 print(f'   the desolvation transition (Reguera 2003, Friedman E_a 220-480 kJ/mol) is '
       f'{EA / 480e3:.1f}-{EA / 220e3:.1f}x less steep; its T_s would be '
