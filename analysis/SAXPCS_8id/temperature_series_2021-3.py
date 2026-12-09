@@ -10,7 +10,7 @@ shows (a) the absolute, background-subtracted I(Q), (b) g2 at the lowest Q with
 the fits of Equation 2, (c) the fast fraction f in the five Q bins with D0 on
 the right axis, and (d)-(g) g2 at the four other Q bins.
 
-Reads data_2021-3/ only.  The analysis choices (clock, background, contrast,
+Reads data_2021-3/ only.  The analysis choices (waiting-time origin, background, contrast,
 fit, group selection) are explained in the repository README.
 """
 

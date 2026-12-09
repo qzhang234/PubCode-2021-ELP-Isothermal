@@ -1,4 +1,4 @@
-"""The waiting-time clock and the absolute SAXS of the 2021-3 temperature series.
+"""The waiting-time origin and the absolute SAXS of the 2021-3 temperature series.
 
 Shared by temperature_series_2021-3.py, arrest_vs_temperature.py and
 general_model_check.py, so all of them use one t_w and one I(Q):
@@ -34,7 +34,7 @@ T_HUES = (0.66, 0.33, 0.09, 0.0)
 T_MARKERS = ('o', 's', '^', 'D')
 
 
-# --- the clock ---------------------------------------------------------------
+# --- the waiting-time origin ---------------------------------------------------------------
 def trace_rows(run):
     """The rows of trace_2021-3.csv for one run, in acquisition order."""
     rows = []

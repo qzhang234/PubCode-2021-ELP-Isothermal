@@ -76,7 +76,7 @@ XFIT      := $(ANA)/SAXPCS_8id/xpcs_fit.py
 # nexus_read.py is imported by both temperature-series scripts, so a change to
 # it has to rebuild their figures; without it here they would go quietly stale.
 NEXUS     := $(ANA)/SAXPCS_8id/nexus_read.py
-# The 2021-3 clock (group midpoints) and background subtraction, shared by both
+# The 2021-3 waiting-time origin (group midpoints) and background subtraction, shared by both
 # temperature-series scripts.
 SERIES    := $(ANA)/SAXPCS_8id/series_2021_3.py
 

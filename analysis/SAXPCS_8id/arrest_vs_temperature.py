@@ -3,7 +3,7 @@ Figure5_Assembly_Leads_Arrest.pdf), SI Fig. S9 (file
 FigureS11_Collapse_AllQ.pdf) and SI Fig. S10 (file
 FigureS13_Half_Arrest_Ramp.pdf): how the rate of arrest depends on temperature,
 the one rescaling of the waiting time that collapses it, the activation energy
-that follows, and the low-Q SAXS of the same groups on the same clock.  Prints
+that follows, and the low-Q SAXS of the same groups on the same rescaled time axis.  Prints
 the numbers the text quotes.
 
 Figure 3: (a) f at the lowest Q against t_w, with the half-arrest points;
@@ -18,7 +18,7 @@ intensity of the same group, with no rescaling.
 SI Fig. S9: the four higher Q bins, raw and rescaled, the T_s that collapses
 each bin on its own, and each bin's t~_c at the T_s of Figure 3b.
 SI Fig. S10: Figure 3c again, with the time the 0.1 C/min ramp would add to
-each half-arrest time if the same clock ran before t_w = 0, and the band of
+each half-arrest time if the same temperature scaling held before t_w = 0, and the band of
 slopes widened to hold the T_s fitted with that time included.
 
 T0 = 28.00 C is a convention: it slides the curve along t~ and leaves T_s
@@ -138,7 +138,7 @@ POOL_E = np.array(pool_e)
 
 # --- the ramp before t_w = 0 ---------------------------------------------------
 def ramp_time(T, ts):
-    """Time (s, counted at the target temperature) that the clock of scaling
+    """Time (s, counted at the target temperature) that the rescaled time of scaling
     temperature ts advances on the way to the target T (C), before t_w = 0:
     exp[(T_RTD - T)/ts] integrated over the recorded RTD readings."""
     t_ramp, below = RAMP[T]
@@ -258,7 +258,7 @@ print(f'28.00 C reaches f = 0.5 on this curve at t_w = {np.exp(LXC) * (AMP / 0.5
       f'its hold ran to {t_2800[-1]:.0f} s with f still {F_2800[-1, Q0]:.2f}')
 
 
-# --- the SAXS of the same groups, on the same clock --------------------------
+# --- the SAXS of the same groups, on the same rescaled time axis --------------------------
 def saxs_rss(ts, curves, ramp=False):
     """Scatter of log I about one cubic in log t~, t~ = t_w exp[(T - T0)/ts],
     over the curves of every isothermal experiment.  With ramp, every waiting
@@ -369,7 +369,7 @@ for T in sorted(HALF):
           f'{100 * (1 - DG_ACT / DH_ACT):.1f}% of dH')
 print(f'   a 10^6-fold error in the rate moves dG by {np.log(1e6):.1f} k_B T')
 
-# E_a belongs to the clock (how fast the state evolves), not to the relaxation at
+# E_a belongs to the temperature scaling (how fast the state evolves), not to the relaxation at
 # a given state: compare the fast-mode rate D0 of the four experiments at the
 # same rescaled time t~.  Only groups with f0 >= 0.25, where the fast decay fixes
 # a rate (as in Figure 2c); D0 interpolated in log-log between bracketing groups.
@@ -401,9 +401,9 @@ for x_common in (3000.0, 6600.0):
         values.append(d)
         waits.append(t_wait)
     spread = max(values) / min(values)
-    clock = max(waits) / min(waits)
+    wait_ratio = max(waits) / min(waits)
     print(f'   t~ = {x_common:.0f} s: ' + '; '.join(cells))
-    print(f'      relaxation time spread {spread:.1f}x, waiting time {clock:.1f}x over the same temperatures')
+    print(f'      relaxation time spread {spread:.1f}x, waiting time {wait_ratio:.1f}x over the same temperatures')
 
 # Bond number N = E_a / (transition enthalpy of one pentapeptide).
 # Calorimetry exists only for long poly(VPAVG) chains in water: J/g on heating,
@@ -478,7 +478,7 @@ print(f'   on the linear T axis an Arrhenius law with E_a = {EA / 1e6:.2f} MJ/mo
 
 # --- the ramp before t_w = 0 (SI Fig. S10) ------------------------------------
 # t_w counts from arrival at the target, but every sample approached it at
-# 0.1 C/min.  If the clock of Figure 3b also ran on the ramp, at the rate the
+# 0.1 C/min.  If the temperature scaling of Figure 3b also held on the ramp, at the rate the
 # recorded temperature sets, the ramp adds ramp_time(T, T_s) to every waiting
 # time.  That time depends on T_s, so T_s is fitted with it included: each T_s
 # the fit tries carries its own added time, and no parameter is added.
@@ -499,7 +499,7 @@ TS_BIN_RAMP_ERR = np.array(TS_BIN_RAMP_ERR)
 EA_RAMP = R_GAS * T_MEAN**2 / TS_RAMP
 EA_RAMP_UNC = EA_RAMP * TS_RAMP_UNC / TS_RAMP
 
-print('\nthe ramp before t_w = 0, if the clock of Figure 3b ran on it too:')
+print('\nthe ramp before t_w = 0, if the temperature scaling of Figure 3b held on it too:')
 for T in sorted(RAMP):
     t_ramp, below = RAMP[T]
     last_kelvin = below >= -1.0
@@ -664,7 +664,7 @@ ax1.axhline(0.5, color='0.35', lw=LW_THIN, ls='--', zorder=1)
 for T in HALF_T:
     half_star(ax1, HALF[T][0], 0.5, run_of(T))
 
-# (b) the largest length scale of every isothermal experiment on one clock
+# (b) the largest length scale of every isothermal experiment on one rescaled time axis
 for run, (T, t, F, E) in series.items():
     ax2.errorbar(t * np.exp((T - T_REF) / TS), F[:, Q0], yerr=E[:, Q0], fmt=MARK[run],
                  color=COLORS[run], ms=MS_SPARSE, mfc='none', mew=MEW, ls='none',
@@ -735,7 +735,7 @@ gs4 = GridSpec(1, 2, figure=fig4, left=0.5 / DOUBLE_COL_NARROW, right=1 - 0.1 / 
 bx1 = fig4.add_subplot(gs4[0, 0])
 bx2 = fig4.add_subplot(gs4[0, 1])
 
-# (a) the SAXS of every group at the target, on the clock of Figure 3b
+# (a) the SAXS of every group at the target, on the rescaled time of Figure 3b
 for run, (T, t, I) in saxs.items():
     bx1.plot(t * np.exp((T - T_REF) / TS), I, MARK[run], color=COLORS[run], ms=MS_SPARSE, mfc='none',
              mew=MEW, zorder=3)

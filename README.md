@@ -1,4 +1,4 @@
-# Temperature scaling reveals a hidden barrier to dynamic arrest of a disordered protein
+# Temperature scaling of dynamics reveals a hidden enthalpy barrier to assembly of a disordered protein
 
 Everything needed to reproduce the Nature Communications submission: the
 reduced experimental data, the analysis code that turns it into every
@@ -55,7 +55,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Note 6: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same clock, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the bond number N from published calorimetric enthalpies, scaled to 30 repeats with the chain-length dependence read from Girotti et al. 2004, Fig. 4 (Supplementary Note 6.6), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, E_a and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the bond number N from published calorimetric enthalpies, scaled to 30 repeats with the chain-length dependence read from Girotti et al. 2004, Fig. 4 (Supplementary Note 6.6), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, E_a and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 4.3 and 6.2); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
@@ -81,7 +81,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── general_model_check.py        robustness numbers, no figure
 │   │   ├── contrast_2021-3.py            speckle contrast, no figure
 │   │   ├── xpcs_fit.py       shared: Equation 2, the seeded fit, beta from the static standard
-│   │   ├── series_2021_3.py  shared: the t_w clock and the absolute, background-subtracted I(Q)
+│   │   ├── series_2021_3.py  shared: the t_w origin and the absolute, background-subtracted I(Q)
 │   │   ├── nexus_read.py     shared: readers for the averaged NeXus files
 │   │   ├── abs_xsec.py       shared: the ion-chamber calibration to absolute intensity (mm^-1)
 │   │   ├── reduce_babnigg202110.py, average_ranges.py, nexus_convert_babnigg202110.py,
@@ -143,7 +143,7 @@ manuscript/*.tex and the figures above --> make papers --> manuscript/build/*.pd
 ```
 
 The figure scripts share their building blocks instead of copying them:
-`xpcs_fit.py` holds the model and the fit, `series_2021_3.py` the clock and
+`xpcs_fit.py` holds the model and the fit, `series_2021_3.py` the waiting-time origin and
 the SAXS, `nexus_read.py` the file readers, and `abs_xsec.py` the absolute
 scale. Every figure script imports `common/acs_style.py`, so all the figures
 share one style. Each script is a plain top-to-bottom program; run it from any
@@ -154,7 +154,7 @@ directory, and it reads and writes next to itself.
 The analysis choices, and where each lives in the code. The Supplementary Information gives
 the evidence for them; the numbers quoted here are ones the scripts print.
 
-**The waiting-time clock** (`series_2021_3.py`). t_w = 0 is the first
+**The waiting-time origin** (`series_2021_3.py`). t_w = 0 is the first
 acquisition whose stage-RTD reading, as recorded in `trace_2021-3.csv`, has
 reached its target; the reduction applies the same rule to the raw readings.
 Acquisitions follow one another every 6 s, each at a fresh sample position, and
@@ -260,7 +260,7 @@ triangles. The script prints the RTD range of each ~20 C reference
 20.0 C), when the last one starts (2167-8478 s after t_w = 0, the length of
 each isothermal experiment) and the number of groups at the target and fitted.
 
-**The temperature collapse and the SAXS on the same clock**
+**The temperature collapse and the SAXS on the same rescaled time axis**
 (`arrest_vs_temperature.py`; Supplementary Note 6.5). f at the lowest Q of all 34
 groups is fitted with one master curve, f = A / [1 + (t~/t~_c)^n] with
 t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
@@ -297,7 +297,7 @@ Supplementary Fig. 10). t_w counts from arrival at the target, but the
 0.1 °C/min ramp from 20 °C comes first. `ramp_time(T, T_s)` integrates
 exp[(T_RTD - T)/T_s] over the RTD readings of `trace_2021-3.csv` up to
 t_w = 0 (trapezoid rule, one reading per acquisition): the time, counted at the
-target temperature, that the clock would advance on the ramp if the same T_s
+target temperature, that the rescaled time would advance on the ramp if the same T_s
 held there. It comes to T_s divided by the heating rate, 152-153 s at
 T_s = 0.256 K, and does not depend on T0. With `ramp=True`, `fit_bin` adds that
 time to every t_w at each T_s it tries, so T_s and the added time are fitted
