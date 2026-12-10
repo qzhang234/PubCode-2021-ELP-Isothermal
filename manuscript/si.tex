@@ -325,39 +325,9 @@ or $\Delta S^\ddagger=10.0$~kJ\,mol$^{-1}$\,K$^{-1}$, which offsets 97\% of the 
 \end{equation}
 and a stage $\tilde{t}$ of the master curve is reached after the $t_w$ of Equation~\ref{eq:si-tw}. The fast-mode coefficient $D_0$ is interpolated between the groups of acquisitions that bracket each $\tilde{t}$, among the groups with $f\geq0.25$ at the lowest $Q$, where the fast decay determines a rate. At $\tilde{t}=3000$~s, $\tau_\mathrm{fast}$ is 1.18, 1.26 and 1.30~ms at 28.00, 28.25 and \SI{28.50}{\degreeCelsius}, reached after 3000, 1070 and \SI{381}{\second}. At $\tilde{t}=6600$~s it is 3.12, 1.77, 3.14 and 2.29~ms at the four temperatures in turn, reached after 6600, 2353, 839 and \SI{299}{\second}. The relaxation time thus varies 1.1- and 1.8-fold, not ordered in temperature, whereas $t_w$ varies 7.9- and 22-fold. The fast relaxation follows the same $\tilde{t}$ as $f$, and temperature sets how fast the state evolves rather than how fast the material relaxes in a given state.
 
-\textbf{Collective bond number.} In scenario A of the main text, each (VPAVG) pentapeptide that changes state in the rate-limiting step adds its transition enthalpy to the activation enthalpy, so
-\begin{align}
- N&\approx\frac{E_a}{\Delta H},\label{eq:si-n}\\[6pt]
- \Delta H&=\Delta h\,M,\label{eq:si-dhrepeat}
-\end{align}
-where $N$ is the number of (VPAVG) pentapeptides in the step, $\Delta h$ is the transition enthalpy per gram measured by calorimetry and $M=423.5$~g/mol is the mass of one (VPAVG) pentapeptide. Calorimetry on heating in water exists only for poly(VPAVG) chains longer than \VPAVG: 6.52~cal/g (27.3~J/g) for synthetic poly(VPAVG) retained by a 50~kDa dialysis membrane (more than 118 (VPAVG) pentapeptides),\cite{Luan1991-bp} 34~J/g for synthetic poly(VPAVG) of $M_n=74.8$~kDa (about 177 (VPAVG) pentapeptides)\cite{Reguera2003-ma} and 34~J/g for recombinant (VPAVG)$_{62}$.\cite{Ribeiro2009-bj} The transition enthalpy per gram of a related ELP, [(VPGVG)$_2$VPGEG(VPGVG)$_2$]$_n$ at pH 2.5, rises with chain length as 4.49, 7.82, 8.24, 8.87 and 9.03~J/g at 25, 45, 75, 150 and 225 pentapeptides, values read from Fig.~4 of Ref.~\citenum{Girotti2004-ma}. Writing $\Delta h_G(n)$ for that dependence, interpolated linearly in the number $n$ of pentapeptides, each long-chain value is scaled to the 30 (VPAVG) pentapeptides of a \VPAVG{} chain as
-\begin{equation}
- \Delta h_{30}=s\,\Delta h_\mathrm{long},\qquad s=\frac{\Delta h_G(30)}{\Delta h_G(n_\mathrm{long})},
- \label{eq:si-scale}
-\end{equation}
-with $n_\mathrm{long}$ the number of (VPAVG) pentapeptides in the calibrating poly(VPAVG) chain, taken at its lower bound of 118 for Luan \textit{et al.} The resulting values are
-\begin{center}
-\begin{tabular}{lrrrrr}
-\hline
-Calibration & $n_\mathrm{long}$ & $s$ & $\Delta h$ (J/g) & $\Delta H$ (kJ/mol) & $N$ (\VPAVG{} chains) \\
-\hline
-Luan \textit{et al.}, long chain & $>118$ & 1 & 27.3 & 11.55 & 270 (9.0) \\
-Reguera \textit{et al.}, long chain & 177 & 1 & 34.0 & 14.40 & 217 (7.2) \\
-Ribeiro \textit{et al.}, long chain & 62 & 1 & 34.0 & 14.40 & 217 (7.2) \\
-Luan \textit{et al.}, scaled & & 0.619 & 16.9 & 7.15 & 436 (14.5) \\
-Reguera \textit{et al.}, scaled & & 0.596 & 20.3 & 8.59 & 363 (12.1) \\
-Ribeiro \textit{et al.}, scaled & & 0.661 & 22.5 & 9.51 & 328 (10.9) \\
-\hline
-\end{tabular}
-\end{center}
-The scaling assumes that poly(VPAVG) loses enthalpy with chain length as that ELP does, and the interpolation between 25 and 45 pentapeptides is coarse, so the main text quotes both the long-chain and the scaled values. In 0.5~M NaCl the enthalpy of poly(VPAVG) rises 1.09-fold, from 2.76 to 3.01~kcal/mol,\cite{Luan1991-bp} which would lower $N$ by 8\% at that concentration and by less at the 0.25~M of the buffer used here.
+\textbf{Calorimetric activation energy.} Reguera \textit{et al.} measured the calorimetric transition of synthetic poly(VPAVG) of $M_n=74.8$~kDa, about 177 (VPAVG) pentapeptides per chain, in water at heating rates of \SIrange{2}{30}{\degreeCelsius\per\minute}.\cite{Reguera2003-ma} Comparing the rate of heat absorption at the same fraction of the transition across heating rates (isoconversional Friedman analysis) gives the activation energy at that fraction: 480~kJ/mol at the onset of the transition, 340~kJ/mol up to about 30\% and 220~kJ/mol beyond 85\%. Like the rescaling of Fig.~\ref*{MT-fig:arrest}b, this analysis compares the rate of one process at the same stage at different temperatures, so the two activation energies are quantities of the same kind. The $E_a$ of arrest is 6.5 to 14 times larger. If the calorimetric transition set the pace of arrest, $T_s=RT^2/E_a$ would be 1.57 to 3.44~K rather than 0.24~K, the purple band of Fig.~\ref*{MT-fig:arrest}c.
 
-\textbf{Calorimetric kinetics.} Reguera \textit{et al.} obtained the activation energy of the calorimetric transition by isoconversional (Friedman) analysis.\cite{Reguera2003-ma} With $\alpha$ the fraction of the transition heat absorbed and $T_\alpha$ the temperature at which a run reaches it,
-\begin{equation}
- \ln\!\left(\frac{\mathrm{d}\alpha}{\mathrm{d}t}\right)_{\!\alpha}=\ln\!\left[A\,g(\alpha)\right]-\frac{E_a(\alpha)}{R\,T_\alpha},
- \label{eq:si-friedman}
-\end{equation}
-where $\mathrm{d}\alpha/\mathrm{d}t$ is the heat flow divided by the total transition heat, $g(\alpha)$ is an unknown function of the conversion and $R$ is the gas constant. Runs at heating rates of \SIrange{2}{30}{\degreeCelsius\per\minute} reach the same $\alpha$ at different temperatures, and at fixed $\alpha$ the slope of $\ln(\mathrm{d}\alpha/\mathrm{d}t)$ against $1/T_\alpha$ gives $E_a(\alpha)$. Like the rescaling of Fig.~\ref*{MT-fig:arrest}b, the analysis compares the rate of one process at the same stage at different temperatures, so the two activation energies are quantities of the same kind. For poly(VPAVG) on heating it gives 480~kJ/mol at the onset of the transition, 340~kJ/mol up to about 30\% conversion and 220~kJ/mol beyond 85\%, 6.5 to 14 times smaller than $E_a$. If that transition set the pace of arrest, $T_s=RT^2/E_a$ would be 1.57 to 3.44~K rather than 0.24~K, the purple band of Fig.~\ref*{MT-fig:arrest}c.
+\textbf{Collective bond number.} The same study gives the heat of the transition, $\Delta h=34$~J/g.\cite{Reguera2003-ma} With $M=423.5$~g/mol the mass of one (VPAVG) pentapeptide, the transition enthalpy is $\Delta H=\Delta h\,M=14.4$~kJ/mol per (VPAVG) pentapeptide. In scenario A of the main text, each (VPAVG) pentapeptide that changes state in the rate-limiting step adds $\Delta H$ to the activation enthalpy, so the step involves $N\approx E_a/\Delta H\approx220$ (VPAVG) pentapeptides, the content of 7 \VPAVG{} chains. Two other calorimetric studies of poly(VPAVG) report 27 and 34~J/g,\cite{Luan1991-bp,Ribeiro2009-bj} which would change $N$ by at most 25\%. The transition heat per gram of a related ELP falls as its chain shortens,\cite{Girotti2004-ma} so the shorter \VPAVG{} chain may absorb less heat per (VPAVG) pentapeptide, which would raise $N$. With either change the step still joins several \VPAVG{} chains.
 
 \section{Code, Data and AI-Assisted Development}
 \label{sec:code}
