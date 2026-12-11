@@ -37,8 +37,11 @@ references/
 analysis/SAXPCS_8id/_scratch/
 
 # Local ChatGPT/Codex instructions and their legacy equivalents.
+# CLAUDE.md holds the rules common to every manuscript; CLAUDE_PAPER.md holds
+# what is specific to this one.
 AGENTS.md
 CLAUDE.md
+CLAUDE_PAPER.md
 /guidance/
 
 # Personal login logs appended by the shell.
