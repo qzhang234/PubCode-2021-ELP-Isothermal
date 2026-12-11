@@ -54,7 +54,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Note 6: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the bond number N from published calorimetric enthalpies (Supplementary Note 6.6; the paper quotes the value from Reguera et al. 2003, and the script also prints two other sources and a scaling to the 30 (VPAVG) pentapeptides of a (VPAVG)30 chain after Girotti et al. 2004, Fig. 4, which the paper mentions only as checks), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, E_a and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the Eyring free energy and entropy of activation from the half-arrest times, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the heat that one (VPAVG)30 chain absorbs and the bond number N from published calorimetric enthalpies (Supplementary Note 6.6; the range of heat combines the values of Luan et al. 1991 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, E_a and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 4.3 and 6.2); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
@@ -281,8 +281,8 @@ slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
 of the five Q bins, each widened by its bootstrap s.d. (0.221-0.286 K, i.e.
 E_a = 2.6-3.4 MJ/mol by E_a = R T^2/T_s at 301.5 K); the purple band spans the
-calorimetric activation energies of poly(VPAVG) in water, 220-480 kJ/mol
-(T_s = 1.57-3.44 K). The 28.00 °C sample never reached f = 0.5 and is left
+slopes that would follow if the barrier were the heat that one (VPAVG)30 chain
+absorbs in the calorimetric transition, 172-462 kJ/mol (T_s = 1.64-4.39 K). The 28.00 °C sample never reached f = 0.5 and is left
 out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
 intensity of the same group, matched by the group midpoint; the script stops
 if a midpoint matches more or fewer than one SAXS group. Fig. 4 is drawn at

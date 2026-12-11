@@ -10,8 +10,8 @@ Figure 3: (a) f at the lowest Q against t_w, with the half-arrest points;
 (b) the same f against t~ = t_w exp[(T - T0)/T_s] with one master curve
 f = A / [1 + (t~/t~_c)^n] fitted to all four isothermal experiments; (c) the
 time to half arrest of the three samples that arrest against T, with the
-band of slopes set by the T_s of each Q bin and the band set by the
-calorimetric activation energy of poly(VPAVG).
+band of slopes set by the T_s of each Q bin and the band of slopes that the
+heat of one (VPAVG)30 chain would give.
 Figure 4: (a) the low-Q band intensity of every group against t~ with the T_s
 of Figure 3b; (b) f at the lowest Q of every fitted group against the low-Q
 intensity of the same group, with no rescaling.
@@ -405,23 +405,56 @@ for x_common in (3000.0, 6600.0):
     print(f'   t~ = {x_common:.0f} s: ' + '; '.join(cells))
     print(f'      relaxation time spread {spread:.1f}x, waiting time {wait_ratio:.1f}x over the same temperatures')
 
-# Bond number N = E_a / (transition enthalpy of one (VPAVG) pentapeptide).
-# Calorimetry exists only for long poly(VPAVG) chains in water: J/g on heating,
-# and the number of (VPAVG) pentapeptides per poly(VPAVG) chain.
+# The heat that one (VPAVG)30 chain absorbs in the calorimetric transition, and
+# the bond number N = E_a / (transition enthalpy of one (VPAVG) pentapeptide).
+# The heat has not been measured for this construct and buffer; published
+# calorimetry bounds it.
 M_REPEAT = 99.131 + 97.115 + 71.078 + 99.131 + 57.051   # g/mol, one (VPAVG) pentapeptide
 CAL = 4.184                                            # J per cal
-DH_LONG = [('Luan & Urry 1991, synthetic, >50 kDa', 6.52 * CAL, 118),
-           ('Reguera 2003, synthetic, Mn 74.8 kDa', 34.0, 74777 / M_REPEAT),
-           ('Ribeiro 2009, recombinant (VPAVG)62', 34.0, 62)]
-# How the transition enthalpy of a related ELP, [(VPGVG)2 VPGEG (VPGVG)2]n at
-# pH 2.5, depends on chain length (Girotti 2004, Fig. 4, read off the plot):
-# pentapeptides per chain, and J/g.  Linear interpolation between its points
-# scales each long-chain value to the 30 (VPAVG) pentapeptides of a
-# (VPAVG)30 chain.
+N_REP = 30                                             # (VPAVG) pentapeptides in one (VPAVG)30 chain
+# Heat of the transition of poly(VPAVG) in water, on heating: J/g, and the
+# number of (VPAVG) pentapeptides per poly(VPAVG) chain.
+DH_LUAN = 6.52 * CAL        # J/g, Luan 1991: synthetic, above 50 kDa, 10 mg/mL
+DH_RIBEIRO = 34.0           # J/g, Ribeiro 2009: recombinant (VPAVG)62, 50 mg/mL
+DH_LONG = [('Luan 1991, synthetic, >50 kDa', DH_LUAN, 118),
+           ('Ribeiro 2009, recombinant (VPAVG)62', DH_RIBEIRO, 62)]
+# Salt raises the heat of poly(VPAVG): 6.52, 7.10, 8.32 and 9.02 cal/g in 0,
+# 0.5, 1.0 and 1.5 M NaCl, a slope of 1.80 cal/g per mol/L (Luan 1991, Table I).
+# The buffer used here holds 0.25 M NaCl.
+NACL = 0.25                                            # mol/L
+SALT_FACTOR = 1 + (1.80 / 6.52) * NACL
+# A shorter chain lowers the heat.  Transition enthalpy of a related ELP,
+# [(VPGVG)2 VPGEG (VPGVG)2]n at pH 2.5, against chain length (Girotti 2004,
+# Fig. 4, read off the plot): pentapeptides per chain, and J/g.
 GIROTTI_N = np.array([25, 45, 75, 150, 225])
 GIROTTI_DH = np.array([4.49, 7.82, 8.24, 8.87, 9.03])
-N_REP = 30                                             # (VPAVG) pentapeptides in one (VPAVG)30 chain
-print(f'\nbond number N = E_a / dH per (VPAVG) pentapeptide ({M_REPEAT:.2f} g/mol), (VPAVG)30 chains = N / {N_REP}:')
+LENGTH_FACTOR = GIROTTI_DH / GIROTTI_DH[-1]            # heat per gram relative to the longest chain
+# The range of heat drawn in Figure 3c.  Smallest: the smaller value in water
+# with the reduction found for the chain of 25 pentapeptides.  Largest: the
+# larger value in water with the rise from 0.25 M NaCl and no reduction for
+# chain length.
+DH_G_LO = DH_LUAN * LENGTH_FACTOR[0]                   # J/g
+DH_G_HI = DH_RIBEIRO * SALT_FACTOR                     # J/g
+DH_CHAIN_LO = DH_G_LO * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chains
+DH_CHAIN_HI = DH_G_HI * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chains
+# Heat of desolvation alone over the net heat of the transition, from
+# temperature-modulated calorimetry of (GVGVP)251 (Reguera 2007).
+DESOLVATION = 4.8 / 3.7
+print(f'\nheat of one (VPAVG)30 chain ({M_REPEAT:.2f} g/mol per (VPAVG) pentapeptide, {N_REP} per chain):')
+print(f'   salt: {NACL} M NaCl raises the heat {SALT_FACTOR:.3f}-fold (Luan 1991)')
+print('   chain length (Girotti 2004), heat per gram relative to 225 pentapeptides: '
+      + ', '.join(f'{n} pentapeptides {factor:.2f}' for n, factor in zip(GIROTTI_N, LENGTH_FACTOR)))
+for label, dh_g in (('smallest', DH_G_LO), ('largest', DH_G_HI)):
+    dh_repeat = dh_g * M_REPEAT            # J/mol per (VPAVG) pentapeptide
+    dh_chain = dh_repeat * N_REP           # J/mol per (VPAVG)30 chain
+    print(f'   {label}: {dh_g:.1f} J/g = {dh_repeat / 1e3:.2f} kJ/mol per (VPAVG) pentapeptide = '
+          f'{dh_chain / 1e3:.0f} kJ/mol per (VPAVG)30 chain; E_a is {EA / dh_chain:.1f}x that heat; '
+          f'N = {EA / dh_repeat:.0f} (VPAVG) pentapeptides')
+print(f'   with the heat of desolvation alone ({DESOLVATION:.2f}x the net heat), E_a is '
+      f'{EA / (DH_CHAIN_HI * DESOLVATION):.1f}x the largest heat of one chain; '
+      f'N = {EA / (DH_G_HI * M_REPEAT * DESOLVATION):.0f} (VPAVG) pentapeptides')
+print(f'\nbond number N = E_a / dH per (VPAVG) pentapeptide, (VPAVG)30 chains = N / {N_REP}; each value in water '
+      f'also scaled to {N_REP} pentapeptides by linear interpolation of the chain-length data:')
 for source, dh_g, n_chain in DH_LONG:
     scale = np.interp(N_REP, GIROTTI_N, GIROTTI_DH) / np.interp(n_chain, GIROTTI_N, GIROTTI_DH)
     dh_long = dh_g * M_REPEAT              # J/mol per (VPAVG) pentapeptide, long poly(VPAVG) chain
@@ -430,10 +463,7 @@ for source, dh_g, n_chain in DH_LONG:
           f'({dh_long / (R_GAS * T_MEAN):.2f} k_B T) -> N {EA / dh_long:.0f}, {EA / dh_long / N_REP:.1f} (VPAVG)30 chains; '
           f'scaled to {N_REP} (VPAVG) pentapeptides (x{scale:.3f}): {dh_g * scale:.1f} J/g = {dh_30 / 1e3:.2f} kJ/mol -> '
           f'N {EA / dh_30:.0f}, {EA / dh_30 / N_REP:.1f} (VPAVG)30 chains')
-print(f'   Luan & Urry 1991: 0.5 M NaCl raises the enthalpy {3.01 / 2.76:.3f}-fold (2.76 -> 3.01 kcal/mol)')
-print(f'   the desolvation transition (Reguera 2003, Friedman E_a 220-480 kJ/mol) is '
-      f'{EA / 480e3:.1f}-{EA / 220e3:.1f}x less steep; its T_s would be '
-      f'{R_GAS * T_MEAN**2 / 480e3:.2f}-{R_GAS * T_MEAN**2 / 220e3:.2f} K')
+print(f'   Luan 1991: 0.5 M NaCl raises the enthalpy {3.01 / 2.76:.3f}-fold (2.76 -> 3.01 kcal/mol)')
 
 
 # --- the time to half arrest against temperature (Figure 3c) ------------------
@@ -441,8 +471,9 @@ print(f'   the desolvation transition (Reguera 2003, Friedman E_a 220-480 kJ/mol
 # through the same point, the mean temperature of the three and the geometric
 # mean of their times, so that only slopes are compared.  The gray band spans
 # the T_s of the five Q bins, each widened by its bootstrap s.d.; the purple
-# band spans the calorimetric activation energies of poly(VPAVG) in water
-# (Reguera 2003, Friedman analysis), converted with T_s = R T^2 / E_a.
+# band spans the slopes that would follow if the barrier were the heat that one
+# (VPAVG)30 chain absorbs in the calorimetric transition, DH_CHAIN_LO to
+# DH_CHAIN_HI above, converted with T_s = R T^2 / E.
 HALF_T = np.array(sorted(HALF))                                  # C
 HALF_TIME = np.array([HALF[T][0] for T in HALF_T])               # s
 T_COMMON = float(np.mean(HALF_T))
@@ -450,10 +481,8 @@ TIME_COMMON = float(np.exp(np.mean(np.log(HALF_TIME))))
 TS_THREE = -1.0 / np.polyfit(HALF_T, np.log(HALF_TIME), 1)[0]   # K, from the three times alone
 TS_BAND_LO = float(np.min(TS_BIN - TS_BIN_ERR))
 TS_BAND_HI = float(np.max(TS_BIN + TS_BIN_ERR))
-EA_CAL_LO = 220e3                      # J/mol, beyond 85% conversion
-EA_CAL_HI = 480e3                      # J/mol, at the onset of the transition
-TS_CAL_LO = R_GAS * T_MEAN**2 / EA_CAL_HI
-TS_CAL_HI = R_GAS * T_MEAN**2 / EA_CAL_LO
+TS_HEAT_LO = R_GAS * T_MEAN**2 / DH_CHAIN_HI
+TS_HEAT_HI = R_GAS * T_MEAN**2 / DH_CHAIN_LO
 
 
 def half_arrest_line(T_c, ts, time_common):
@@ -465,8 +494,9 @@ def half_arrest_line(T_c, ts, time_common):
 print(f'\nFigure 3c: the three half-arrest times, both bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
 print(f'   the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = E_a '
       f'{R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6:.2f} MJ/mol')
-print(f'   calorimetry {EA_CAL_LO / 1e3:.0f}-{EA_CAL_HI / 1e3:.0f} kJ/mol = T_s {TS_CAL_LO:.2f}-{TS_CAL_HI:.2f} K; '
-      f'over 0.5 K it would change the time {np.exp(0.5 / TS_CAL_HI):.2f}-{np.exp(0.5 / TS_CAL_LO):.2f}x, '
+print(f'   heat of one chain {DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol = '
+      f'T_s {TS_HEAT_LO:.2f}-{TS_HEAT_HI:.2f} K; '
+      f'over 0.5 K it would change the time {np.exp(0.5 / TS_HEAT_HI):.2f}-{np.exp(0.5 / TS_HEAT_LO):.2f}x, '
       f'against the measured {HALF_TIME[0] / HALF_TIME[-1]:.1f}x')
 print(f'   the three times alone: T_s {TS_THREE:.3f} K = E_a {R_GAS * T_MEAN**2 / TS_THREE / 1e6:.2f} MJ/mol; '
       f'the middle point lies {100 * (HALF_TIME[1] / np.sqrt(HALF_TIME[0] * HALF_TIME[2]) - 1):+.1f}% '
@@ -518,8 +548,9 @@ print(f'   lowest Q with the ramp included: T_s = {TS_RAMP:.3f} +/- {TS_RAMP_UNC
       f'{TS_UNC:.3f} K), t~_c = {np.exp(params_ramp[1]):.0f} s, n = {params_ramp[2]:.2f}, A = {params_ramp[0]:.3f}; '
       f'residual {np.sqrt(CHI_RAMP / (n_ramp - 4)):.1f} fit uncertainties (without: {residual_scaled:.1f})')
 print(f'   E_a = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol = {EA_RAMP / (R_GAS * T_MEAN):.0f} k_B T '
-      f'(without: {EA / 1e6:.2f}), {EA_RAMP / EA_CAL_HI:.1f}-{EA_RAMP / EA_CAL_LO:.1f}x the calorimetric '
-      f'{EA_CAL_LO / 1e3:.0f}-{EA_CAL_HI / 1e3:.0f} kJ/mol (without: {EA / EA_CAL_HI:.1f}-{EA / EA_CAL_LO:.1f}x)')
+      f'(without: {EA / 1e6:.2f}), {EA_RAMP / DH_CHAIN_HI:.1f}-{EA_RAMP / DH_CHAIN_LO:.1f}x the heat of '
+      f'one chain, '
+      f'{DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol (without: {EA / DH_CHAIN_HI:.1f}-{EA / DH_CHAIN_LO:.1f}x)')
 for k in range(len(QI)):
     print(f'   Q = {QVALS[k]:.5f} A^-1: T_s = {TS_BIN_RAMP[k]:.3f} +/- {TS_BIN_RAMP_ERR[k]:.3f} K '
           f'(without: {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f})')
@@ -682,15 +713,16 @@ ax2.text(0.04, 0.05, f'$T_s$ = {TS:.2f} $\\pm$ {TS_UNC:.2f} K', transform=ax2.tr
 add_minor_grid(ax2)
 
 # (c) the time to half arrest against T, with both bands of slope through the common point.
-# The calorimetric band is purple, a hue none of the four temperatures uses: a light
-# fill between two edge lines, with its label in the same purple (5:1 on white).
+# The band for the heat of one chain is purple, a hue none of the four temperatures
+# uses: a light fill between two edge lines, with its label in the same purple
+# (5:1 on white).
 T_LINE = np.linspace(28.1, 28.9, 50)
-CAL_COLOR = hsv_colors([0.78])[0]
-ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO, TIME_COMMON),
-                 half_arrest_line(T_LINE, TS_CAL_HI, TIME_COMMON),
-                 color=CAL_COLOR, alpha=0.3, lw=0, zorder=1)
-for ts in (TS_CAL_LO, TS_CAL_HI):
-    ax3.plot(T_LINE, half_arrest_line(T_LINE, ts, TIME_COMMON), color=CAL_COLOR, lw=LW_THIN, zorder=1)
+HEAT_COLOR = hsv_colors([0.78])[0]
+ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_HEAT_LO, TIME_COMMON),
+                 half_arrest_line(T_LINE, TS_HEAT_HI, TIME_COMMON),
+                 color=HEAT_COLOR, alpha=0.3, lw=0, zorder=1)
+for ts in (TS_HEAT_LO, TS_HEAT_HI):
+    ax3.plot(T_LINE, half_arrest_line(T_LINE, ts, TIME_COMMON), color=HEAT_COLOR, lw=LW_THIN, zorder=1)
 ax3.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BAND_LO, TIME_COMMON),
                  half_arrest_line(T_LINE, TS_BAND_HI, TIME_COMMON),
                  color='0.35', alpha=0.4, lw=0, zorder=2)
@@ -715,12 +747,12 @@ ax3.annotate(f'This work\n{EA_BAND_LO:.1f}–{EA_BAND_HI:.1f} MJ/mol', xy=(T_TIP
              ha='left', va='bottom', color='0.2',
              arrowprops=dict(arrowstyle='-|>', color='0.2', lw=LW_THIN, mutation_scale=6,
                              shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
-T_TIP_CAL = 28.20
-tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO, TIME_COMMON)
-                  * half_arrest_line(T_TIP_CAL, TS_CAL_HI, TIME_COMMON))
-ax3.annotate(f'Calorimetry\n{EA_CAL_LO / 1e6:.2f}–{EA_CAL_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_CAL, tip_cal),
-             xytext=(28.13, 4.2e2), ha='left', va='bottom', color=CAL_COLOR,
-             arrowprops=dict(arrowstyle='-|>', color=CAL_COLOR, lw=LW_THIN, mutation_scale=6,
+T_TIP_HEAT = 28.20
+tip_heat = np.sqrt(half_arrest_line(T_TIP_HEAT, TS_HEAT_LO, TIME_COMMON)
+                   * half_arrest_line(T_TIP_HEAT, TS_HEAT_HI, TIME_COMMON))
+ax3.annotate(f'Heat of one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_HEAT, tip_heat),
+             xytext=(28.13, 4.2e2), ha='left', va='bottom', color=HEAT_COLOR,
+             arrowprops=dict(arrowstyle='-|>', color=HEAT_COLOR, lw=LW_THIN, mutation_scale=6,
                              shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
 label_panels([ax1, ax2, ax3])
 key_rows(fig, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])], y=0.005)
@@ -832,14 +864,15 @@ save_fig(fig2, os.path.join(HERE, 'FigureS11_Collapse_AllQ.pdf'))
 # ---- SI Fig. S10 ---------------------------------------------------------------
 # Figure 3c again.  Each star is a half-arrest time counted from arrival at the
 # target; the dot above it is the same time with the ramp included.  The gray
-# band holds the slopes of both readings, the purple band those of calorimetry.
+# band holds the slopes of both readings, the purple band those that the heat of
+# one (VPAVG)30 chain would give.
 fig5 = plt.figure(figsize=(SINGLE_COL, 3.1))
 cx = fig5.add_axes([0.165, 0.27, 0.805, 0.705])
-cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_CAL_LO, TIME_COMMON_BOTH),
-                half_arrest_line(T_LINE, TS_CAL_HI, TIME_COMMON_BOTH),
-                color=CAL_COLOR, alpha=0.3, lw=0, zorder=1)
-for ts in (TS_CAL_LO, TS_CAL_HI):
-    cx.plot(T_LINE, half_arrest_line(T_LINE, ts, TIME_COMMON_BOTH), color=CAL_COLOR, lw=LW_THIN, zorder=1)
+cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_HEAT_LO, TIME_COMMON_BOTH),
+                half_arrest_line(T_LINE, TS_HEAT_HI, TIME_COMMON_BOTH),
+                color=HEAT_COLOR, alpha=0.3, lw=0, zorder=1)
+for ts in (TS_HEAT_LO, TS_HEAT_HI):
+    cx.plot(T_LINE, half_arrest_line(T_LINE, ts, TIME_COMMON_BOTH), color=HEAT_COLOR, lw=LW_THIN, zorder=1)
 cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_BOTH_LO, TIME_COMMON_BOTH),
                 half_arrest_line(T_LINE, TS_BOTH_HI, TIME_COMMON_BOTH),
                 color='0.35', alpha=0.4, lw=0, zorder=2)
@@ -865,11 +898,11 @@ cx.annotate(f'This work\n{EA_BOTH_LO / 1e6:.1f}–{EA_BOTH_HI / 1e6:.1f} MJ/mol'
             ha='left', va='bottom', color='0.2',
             arrowprops=dict(arrowstyle='-|>', color='0.2', lw=LW_THIN, mutation_scale=6,
                             shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
-tip_cal = np.sqrt(half_arrest_line(T_TIP_CAL, TS_CAL_LO, TIME_COMMON_BOTH)
-                  * half_arrest_line(T_TIP_CAL, TS_CAL_HI, TIME_COMMON_BOTH))
-cx.annotate(f'Calorimetry\n{EA_CAL_LO / 1e6:.2f}–{EA_CAL_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_CAL, tip_cal),
-            xytext=(28.13, 6.2e2), ha='left', va='bottom', color=CAL_COLOR,
-            arrowprops=dict(arrowstyle='-|>', color=CAL_COLOR, lw=LW_THIN, mutation_scale=6,
+tip_heat = np.sqrt(half_arrest_line(T_TIP_HEAT, TS_HEAT_LO, TIME_COMMON_BOTH)
+                   * half_arrest_line(T_TIP_HEAT, TS_HEAT_HI, TIME_COMMON_BOTH))
+cx.annotate(f'Heat of one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_HEAT, tip_heat),
+            xytext=(28.13, 6.2e2), ha='left', va='bottom', color=HEAT_COLOR,
+            arrowprops=dict(arrowstyle='-|>', color=HEAT_COLOR, lw=LW_THIN, mutation_scale=6,
                             shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
 star_from_arrival = Line2D([], [], ls='none', marker='*', color='k', mfc='none', mew=STAR_MEW, ms=STAR_MS,
                            label='from arrival at the target')
