@@ -2,8 +2,7 @@
 
 The numbers come from Appendix 2, "Preparing Graphics", of the ACS author
 guide: single-column graphics up to 3.33 in, double-column up to 7.0 in,
-lettering at least 4.5 pt in Helvetica or Arial, lines at least 0.5 pt.  The
-style was kept for the PNAS submission; see the repository README.  Every
+lettering at least 4.5 pt in Helvetica or Arial, lines at least 0.5 pt.  Every
 figure is drawn at exactly one of the column widths below and embedded at
 natural size, so the 8 pt lettering drawn here is 8 pt in print.
 """
@@ -102,8 +101,7 @@ def q_log_ticks(ax, axis='x'):
 def label_panels(axes, dx=-30, dy=5, start=0):
     """Bold a, b, c... just outside the top-left corner of each axes.
 
-    The letters stand alone, without parentheses: Nature Communications labels
-    panels a, b, c.  dx and dy are offsets in points, so every label sits the
+    The letters stand alone, without parentheses: a, b, c.  dx and dy are offsets in points, so every label sits the
     same distance from its panel whatever the panel width.  start skips that
     many letters, for a figure whose panels are labelled in two calls.
     """

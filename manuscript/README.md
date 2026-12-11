@@ -1,10 +1,10 @@
 # Manuscript sources
 
-LaTeX sources for the Nature Communications Article. Build everything from the repository
-root:
+LaTeX sources for the manuscript and its Supplementary Information. Build
+everything from the repository root:
 
 ```
-make papers     # -> build/main.pdf, build/si.pdf, build/cover_letter.pdf
+make papers     # -> build/main.pdf, build/si.pdf
 make check      # report undefined citations/references or missing figures
 ```
 
@@ -12,7 +12,6 @@ make check      # report undefined citations/references or missing figures
 |---|---|---|
 | `main.tex` | `article` + `natbib` (superscript), `naturemag` bibliography style | `build/main.pdf` |
 | `si.tex` | `article` + `natbib` (superscript) + `titlesec`, `naturemag` bibliography style | `build/si.pdf`, the Supplementary Information |
-| `cover_letter.tex` | `article` + `cover_letter_header.tex` | `build/cover_letter.pdf` |
 
 Everything LaTeX produces goes to `build/`: the finished PDFs, which are kept
 in git so collaborators can read them without a TeX installation, and the aux
@@ -40,7 +39,7 @@ figure is regenerated from the experimental data by `make figures`.
 
 No figure number is ever typed by hand. Each figure carries a label, and the
 text cites it through `\ref`, appending any panel letter literally. `main.tex`
-uses the Nature forms, `Fig.~\ref{fig:xpcs}c` and `Eq.~\ref{eq:twomode}`;
+uses the forms `Fig.~\ref{fig:xpcs}c` and `Eq.~\ref{eq:twomode}`;
 `si.tex` writes `Supplementary Fig.~\ref{...}` and `Supplementary Note~\ref{sec:...}`
 for its own items, and its section headings print as "Supplementary Note N".
 The two documents cite each other's figures,
@@ -59,9 +58,8 @@ si -> main -> si; `make check` reports anything left unresolved.
 
 `texmf/` vendors what a standard TeX Live may lack, and the Makefile exposes it
 as `TEXMFHOME`, so the build needs no root install: `naturemag.bst` (from the
-CTAN `nature` package, LPPL; Kouga's TeX Live 2020 does not have it),
-`captdef.sty` for the cover letter, and the `achemso` class of the earlier ACS
-layout, no longer used by either document. Both documents use BibTeX and need
+CTAN `nature` package, LPPL; Kouga's TeX Live 2020 does not have it) and
+`captdef.sty`. Both documents use BibTeX and need
 three `pdflatex` passes around one `bibtex` pass.
 
-Run `make submission` from the repository root to create `manuscript/build/nature-communications-sources.zip`. It contains standalone copies of both LaTeX sources with embedded references and their figure files. Edit the working sources and rebuild the archive after changes.
+Run `make submission` from the repository root to create `manuscript/build/manuscript-sources.zip`. It contains standalone copies of both LaTeX sources with embedded references and their figure files. Edit the working sources and rebuild the archive after changes.

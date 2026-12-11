@@ -1,10 +1,9 @@
-# Temperature scaling of dynamics reveals a hidden enthalpy barrier to assembly of a disordered protein
+# Data and code for a manuscript under review
 
-Everything needed to reproduce the Nature Communications submission: the
-reduced experimental data, the analysis code that turns it into every
-data-derived figure, the beamline-side code that produced the reduced data,
-and the LaTeX sources for the manuscript, the Supplementary Information and
-the cover letter.
+Everything needed to reproduce the manuscript: the reduced experimental data,
+the analysis code that turns it into every data-derived figure, the
+beamline-side code that produced the reduced data, and the LaTeX sources for
+the manuscript and the Supplementary Information.
 
 The measurement is small-angle X-ray photon correlation spectroscopy (SA-XPCS)
 at APS beamline **8-ID-I**, October 2021 (beamtime 2021-3): four loadings of
@@ -15,7 +14,7 @@ fractions at five length scales; averaging the same frames gives I(Q).
 ```
 make env        # create the conda environment, once
 make figures    # regenerate every data-derived figure from the reduced data
-make papers     # compile main.pdf, si.pdf, cover_letter.pdf into manuscript/build/
+make papers     # compile main.pdf and si.pdf into manuscript/build/
 make submission # standalone LaTeX sources with embedded references and figures, as one zip
 make all        # figures + papers
 make check      # report undefined citations / references / missing figures
@@ -97,13 +96,13 @@ Some numbers in the text come from scripts that print them rather than draw:
 │       ├── Pind_calibration.csv, PINdiode_Calibration_DP00429_2024-02-01.pdf
 │       └── cluster_results/        the four committed result files, E0171-E0174
 ├── manuscript/           LaTeX sources and compiled PDFs; see manuscript/README.md
-│   ├── main.tex, si.tex, cover_letter.tex, cover_letter_header.tex
+│   ├── main.tex, si.tex
 │   ├── reference.bib
 │   ├── figures/          artwork that is not generated: Setup.pdf (Fig. 1),
 │   │                     FigureS1b_SDS_PAGE.png (Supplementary Fig. 1b), anl.png (letterhead logo);
 │   │                     the other three images are not used by the current documents
-│   ├── build/            main.pdf, si.pdf and cover_letter.pdf, tracked; aux files, ignored
-│   └── texmf/            vendored naturemag.bst, captdef and achemso, so the build needs no root install
+│   ├── build/            main.pdf and si.pdf, tracked; aux files, ignored
+│   └── texmf/            vendored naturemag.bst and captdef, so the build needs no root install
 └── tools/
     ├── check_refs.py     checks every cited reference against CrossRef
     ├── pdf_comments.py   matches exported PDF review comments to the text they mark
@@ -117,10 +116,8 @@ for the speckle contrast. The earliest group of each loading is its ~20 °C
 reference: the average of the first 20 acquisitions of its heating ramp (RTD
 20.0-20.2 °C).
 
-Kept locally and gitignored: `PNAS_author_guide.pdf`, `ACS_author_guide.pdf`
-(Appendix 2 of the ACS guide is the source of the numbers in
-`analysis/common/acs_style.py`), and `References/`, the PDFs of cited papers
-used for the citation audit. `.loglogin` and `analysis/.loglogin` are beamline
+Kept locally and gitignored: `References/`, the PDFs of cited papers used for
+the citation audit. `.loglogin` and `analysis/.loglogin` are beamline
 login logs carried over from the acquisition account; nothing here uses them.
 
 ### Data flow
@@ -447,15 +444,3 @@ Nothing is rescaled between the calibration and the plot. `abs_xsec_coef()` is
 built from millimetres, so every absolute intensity axis in this work is
 **mm⁻¹**, plotted as the coefficient comes out. (The literature more often
 quotes cm⁻¹, which is ten times larger.)
-
-## Submission target
-
-Nature Communications Article. The journal's formatting guide
-(<https://www.nature.com/documents/ncomms-formatting-instructions.pdf>) sets a
-title of at most 15 words, an abstract of at most 150 words with no references
-or abbreviations, a main text of at most 6,000 words (figure legends and
-Methods excluded), up to 10 display items, legends of up to 350 words and at
-most 70 references; Results and Methods carry unnumbered subheadings of at
-most 60 characters, and the Data and Code availability statements are separate
-sections. Initial submissions may be in any reasonable format. If Nature
-Communications declines, the fallback is Science Advances.

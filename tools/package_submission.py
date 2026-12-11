@@ -1,4 +1,4 @@
-"""Bundle the journal LaTeX sources using the bibliographies and labels from make papers."""
+"""Bundle the LaTeX sources using the bibliographies and labels from make papers."""
 
 from pathlib import Path
 import re
@@ -27,7 +27,7 @@ def upload_source(name, companion, prefix):
 
 
 def main():
-    destination = BUILD / "nature-communications-sources.zip"
+    destination = BUILD / "manuscript-sources.zip"
     temporary = destination.with_suffix(".tmp")
     with ZipFile(temporary, "w", compression=ZIP_DEFLATED) as bundle:
         figures = set()

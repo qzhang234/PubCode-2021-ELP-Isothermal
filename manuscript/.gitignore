@@ -3,3 +3,5 @@
 # without a TeX installation; the LaTeX aux files are not.
 build/*
 !build/*.pdf
+# The cover letter is correspondence with a journal, not part of the paper.
+build/cover_letter.pdf

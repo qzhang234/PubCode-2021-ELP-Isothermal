@@ -2,8 +2,8 @@
 #
 #   make env        create the conda environment (once)
 #   make figures    regenerate every data-derived figure in analysis/
-#   make papers     compile main.pdf, si.pdf, cover_letter.pdf into manuscript/build/
-#   make submission package standalone journal LaTeX sources with embedded references
+#   make papers     compile main.pdf and si.pdf into manuscript/build/
+#   make submission package standalone LaTeX sources with embedded references
 #   make all        figures + papers
 #   make check      report undefined citations / references / missing figures
 #   make robustness recompute the robustness numbers of the Supplementary Notes (no figure)
@@ -25,9 +25,8 @@ CONDA_ENV := env-2021-LLDP
 PY        := conda run --no-capture-output -n $(CONDA_ENV) python
 
 # Vendored TeX files, so the build needs no root install: naturemag.bst (the
-# Nature bibliography style of main.tex and si.tex; missing from older TeX Live
-# installs such as Kouga's 2020), captdef.sty for the cover letter, and the
-# achemso class of the earlier ACS layout.
+# bibliography style of main.tex and si.tex; missing from older TeX Live
+# installs such as Kouga's 2020) and captdef.sty.
 export TEXMFHOME := $(MS)/texmf
 # Bare figure names in the .tex resolve through here; that is what lets the
 # manuscript keep short names while the files live under analysis/.
@@ -111,8 +110,8 @@ $(F_RAD): $(ANA)/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py $(ANA)/Rad_Dam_Check/Pind_c
 	cd $(ANA)/Rad_Dam_Check && $(PY) g2_SAXPCS_Rad_Cali.py
 
 # --- documents --------------------------------------------------------------
-# bibtex runs only when the .aux actually declares a bibliography, so the
-# cover letter (which has none) does not fail the build.  The test is a fixed
+# bibtex runs only when the .aux actually declares a bibliography, so a
+# document without one does not fail the build.  The test is a fixed
 # string (grep -F): GNU grep 3.0, shipped with Git for Windows, never matches
 # the regex '\\bibdata', which silently skipped bibtex on the laptop.
 # Everything LaTeX produces -- aux files and the finished PDFs alike -- lands in
@@ -136,12 +135,19 @@ endef
 # numbers, so on a clean tree the pair has to be run si -> main -> si before
 # both directions resolve.  `make main` / `make si` alone stay available for
 # iterating on one document; `make check` reports anything still unresolved.
-papers: $(FIGURES) $(MS)/main.tex $(MS)/si.tex $(MS)/reference.bib \
-        $(MS)/cover_letter.tex $(MS)/cover_letter_header.tex
+#
+# cover_letter.tex is a local file that is not part of the repository.  When it
+# is present, `make papers` compiles it too; a clone without it builds the two
+# documents and nothing else.
+COVER := $(wildcard $(MS)/cover_letter.tex)
+
+papers: $(FIGURES) $(MS)/main.tex $(MS)/si.tex $(MS)/reference.bib $(COVER)
 	$(call compile,si)
 	$(call compile,main)
 	$(call compile,si)
+ifneq ($(COVER),)
 	$(call compile,cover_letter)
+endif
 
 submission: papers
 	$(PY) "$(ROOT)/tools/package_submission.py"

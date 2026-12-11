@@ -15,7 +15,7 @@ claude_log/
 # Every Markdown file at the repository ROOT is an internal note except the
 # README, which is the documentation the Data Availability statement points to.
 # A pattern rather than a list, so a new scratch file cannot be committed by
-# accident.  Subdirectory READMEs and the vendored achemso LICENSE are tracked.
+# accident.  Subdirectory READMEs are tracked.
 /*.md
 !/README.md
 
@@ -23,10 +23,13 @@ claude_log/
 References/
 references/
 
-# The journals' author guides, kept locally for reference; also not ours to
-# redistribute.
-/ACS_author_guide.pdf
-/PNAS_author_guide.pdf
+# Author guides, kept locally for reference; also not ours to redistribute.
+/*_author_guide.pdf
+
+# The cover letter is correspondence with a journal, not part of the paper.
+# (Its PDF is ignored in manuscript/.gitignore, which re-includes build/*.pdf.)
+/manuscript/cover_letter.tex
+/manuscript/cover_letter_header.tex
 
 # Working area for the 26 Oct 2026 stuck-pixel reprocessing: the stdout
 # baselines the comparison was made against, the run logs, and a copy of the
