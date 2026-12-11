@@ -1,10 +1,9 @@
 """House figure style, imported by every plotting script.
 
-The numbers come from Appendix 2, "Preparing Graphics", of the ACS author
-guide: single-column graphics up to 3.33 in, double-column up to 7.0 in,
-lettering at least 4.5 pt in Helvetica or Arial, lines at least 0.5 pt.  Every
-figure is drawn at exactly one of the column widths below and embedded at
-natural size, so the 8 pt lettering drawn here is 8 pt in print.
+Single-column graphics are 3.33 in wide and double-column graphics 7.0 in,
+with lettering of at least 4.5 pt in Helvetica or Arial and lines of at least
+0.5 pt.  Every figure is drawn at exactly one of the column widths below and
+embedded at natural size, so the 8 pt lettering drawn here is 8 pt in print.
 """
 
 import os

@@ -28,9 +28,9 @@ from matplotlib.ticker import FuncFormatter, LogLocator
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..'))
-from common.acs_style import (DOUBLE_COL, MS, MS_SPARSE, MEW, LW_THIN, LW_DATA,  # noqa: E402
-                              apply_style, add_minor_grid, hsv_colors, key_rows,
-                              label_panels, q_log_ticks, save_fig)
+from common.figure_style import (DOUBLE_COL, MS, MS_SPARSE, MEW, LW_THIN, LW_DATA,  # noqa: E402
+                                 apply_style, add_minor_grid, hsv_colors, key_rows,
+                                 label_panels, q_log_ticks, save_fig)
 import xpcs_fit                                                           # noqa: E402
 from nexus_read import read_start_time, read_g2, read_iq                  # noqa: E402
 from abs_xsec import abs_xsec_coef, coef_from_monitors                    # noqa: E402

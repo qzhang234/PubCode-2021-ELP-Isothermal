@@ -69,7 +69,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 ├── analysis/
 │   ├── environment.yml   the conda environment env-2021-LLDP, matplotlib pinned
 │   ├── common/
-│   │   ├── acs_style.py  house figure style: column widths, 8 pt Arial, line widths, save_fig()
+│   │   ├── figure_style.py  house figure style: column widths, 8 pt Arial, line widths, save_fig()
 │   │   └── utils.py      the first outlier cut and the group average, used by the reduction
 │   ├── SAXPCS_8id/       the 2021-3 temperature series
 │   │   ├── data_2021-3/                  committed reduced data (127 MB): 85 averaged NeXus files
@@ -142,7 +142,7 @@ manuscript/*.tex and the figures above --> make papers --> manuscript/build/*.pd
 The figure scripts share their building blocks instead of copying them:
 `xpcs_fit.py` holds the model and the fit, `series_2021_3.py` the waiting-time origin and
 the SAXS, `nexus_read.py` the file readers, and `abs_xsec.py` the absolute
-scale. Every figure script imports `common/acs_style.py`, so all the figures
+scale. Every figure script imports `common/figure_style.py`, so all the figures
 share one style. Each script is a plain top-to-bottom program; run it from any
 directory, and it reads and writes next to itself.
 
@@ -287,7 +287,7 @@ out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
 intensity of the same group, matched by the group midpoint; the script stops
 if a midpoint matches more or fewer than one SAXS group. Fig. 4 is drawn at
 5.0 in rather than 7.0 in, so that its two panels come out square
-(`DOUBLE_COL_NARROW` in `acs_style.py`).
+(`DOUBLE_COL_NARROW` in `figure_style.py`).
 
 **The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 6.5,
 Supplementary Fig. 10). t_w counts from arrival at the target, but the

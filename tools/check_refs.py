@@ -5,8 +5,8 @@
 
 Collects the keys cited with \\cite{...}, looks each one up by DOI where the
 entry has one and by title otherwise, and reports any disagreement in year,
-volume, first page, journal or title.  Abbreviated journal names (ACS style)
-are not flagged.  A lookup CrossRef answers with an HTTP error, such as an
+volume, first page, journal or title.  Abbreviated journal names are not
+flagged.  A lookup CrossRef answers with an HTTP error, such as an
 unknown DOI, is reported as ERR.  Needs only the standard library and network
 access.
 """
@@ -165,7 +165,7 @@ for key in cited:
         problems.append(f'title differs: crossref="{cr_title[:70]}"')
     jb = norm(bib_journal)
     jc = norm(cr_journal)
-    abbreviated = '.' in bib_journal          # "Annu. Rev. Biomed. Eng." is ACS style, not an error
+    abbreviated = '.' in bib_journal          # "Annu. Rev. Biomed. Eng." is an abbreviation, not an error
     if jb and jc and not abbreviated and not (jb in jc or jc in jb or len(jb) < 12):
         problems.append(f'journal bib="{bib_journal}" crossref="{cr_journal}"')
     if problems:

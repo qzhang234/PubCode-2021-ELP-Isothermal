@@ -40,9 +40,9 @@ from scipy.optimize import least_squares
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..'))
-from common.acs_style import (SINGLE_COL, DOUBLE_COL, DOUBLE_COL_NARROW, MS, MS_SPARSE, MEW,  # noqa: E402
-                              LW_THIN, LW_DATA, apply_style, add_minor_grid, hsv_colors,
-                              key_rows, label_panels, save_fig)
+from common.figure_style import (SINGLE_COL, DOUBLE_COL, DOUBLE_COL_NARROW, MS, MS_SPARSE, MEW,  # noqa: E402
+                                 LW_THIN, LW_DATA, apply_style, add_minor_grid, hsv_colors,
+                                 key_rows, label_panels, save_fig)
 import xpcs_fit                                                           # noqa: E402
 from nexus_read import read_start_time, read_g2                           # noqa: E402
 from series_2021_3 import (DATA, BAND, T_HUES, T_MARKERS, abs_iq, acquisitions,  # noqa: E402

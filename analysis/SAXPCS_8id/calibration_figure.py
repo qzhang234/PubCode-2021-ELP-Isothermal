@@ -19,8 +19,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..'))
-from common.acs_style import (DOUBLE_COL, MS, MEW, LW_THIN, LW_DATA,      # noqa: E402
-                              apply_style, add_minor_grid, label_panels, save_fig)
+from common.figure_style import (DOUBLE_COL, MS, MEW, LW_THIN, LW_DATA,      # noqa: E402
+                                 apply_style, add_minor_grid, label_panels, save_fig)
 from abs_xsec import (AIR_TRANS_SERIES, AIR_TRANSMISSION, AIR_TRANS_STD,  # noqa: E402
                       CAL_UPIC, CAL_PHOTONS, CAL_CROP, CAL_A, CAL_B,
                       calibration_summary)

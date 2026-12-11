@@ -34,7 +34,7 @@ def main():
         for name, companion, prefix in [("main", "si", "SI"), ("si", "main", "MT")]:
             source = upload_source(name, companion, prefix)
             bundle.writestr(f"{name}.tex", source.encode("utf-8"))
-            figures.update(re.findall(r"\\(?:includegraphics(?:\[[^\]]*\])?|paperfig|acsfig)\{([^{}#]+\.(?:pdf|png))\}", source))
+            figures.update(re.findall(r"\\(?:includegraphics(?:\[[^\]]*\])?|paperfig)\{([^{}#]+\.(?:pdf|png))\}", source))
         for filename in sorted(figures):
             paths = [directory / filename for directory in FIGURE_DIRS if (directory / filename).is_file()]
             if len(paths) != 1:

@@ -23,9 +23,9 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
-from common.acs_style import (DOUBLE_COL, MS, MEW, LW_THIN,               # noqa: E402
-                              apply_style, add_minor_grid, label_panels,
-                              q_log_ticks, save_fig)
+from common.figure_style import (DOUBLE_COL, MS, MEW, LW_THIN,               # noqa: E402
+                                 apply_style, add_minor_grid, label_panels,
+                                 q_log_ticks, save_fig)
 
 DATA_DIR = os.path.join(HERE, 'cluster_results')
 CALIB_CSV = os.path.join(HERE, 'Pind_calibration.csv')

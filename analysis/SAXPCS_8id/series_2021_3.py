@@ -29,7 +29,7 @@ BACKGROUND = os.path.join(DATA, 'Average_E0411_Empty_3_006C_att00_Rq0_00001_0005
 BAND = (0.004, 0.008)                 # A^-1, the low-Q band of Figure 3c and of the trace
 BG_COEF = 0.80                        # fraction of the empty cell subtracted (README)
 # One hue and one marker shape per temperature, 28.00 to 28.75 C: blue, green,
-# orange, red (through acs_style.hsv_colors); circle, square, triangle, diamond.
+# orange, red (through figure_style.hsv_colors); circle, square, triangle, diamond.
 T_HUES = (0.66, 0.33, 0.09, 0.0)
 T_MARKERS = ('o', 's', '^', 'D')
 

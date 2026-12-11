@@ -70,7 +70,7 @@ FIGURES :=$(F_CALIB) $(F_RAD) $(F_TSERIES) $(F_ARREST)
 RAD_DATA  := $(wildcard $(ANA)/Rad_Dam_Check/cluster_results/*.hdf)
 TSERIES_DATA := $(wildcard $(ANA)/SAXPCS_8id/data_2021-3/*.hdf) \
                 $(ANA)/SAXPCS_8id/data_2021-3/trace_2021-3.csv
-COMMON    := $(ANA)/common/acs_style.py
+COMMON    := $(ANA)/common/figure_style.py
 XFIT      := $(ANA)/SAXPCS_8id/xpcs_fit.py
 # nexus_read.py is imported by both temperature-series scripts, so a change to
 # it has to rebuild their figures; without it here they would go quietly stale.
