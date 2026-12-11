@@ -743,7 +743,7 @@ EA_BAND_LO = R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6
 EA_BAND_HI = R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6
 T_TIP = 28.37
 tip = np.sqrt(half_arrest_line(T_TIP, TS_BAND_LO, TIME_COMMON) * half_arrest_line(T_TIP, TS_BAND_HI, TIME_COMMON))
-ax3.annotate(f'This work\n{EA_BAND_LO:.1f}–{EA_BAND_HI:.1f} MJ/mol', xy=(T_TIP, tip), xytext=(28.45, 8e3),
+ax3.annotate(f'Enthalpy barrier\n{EA_BAND_LO:.1f}–{EA_BAND_HI:.1f} MJ/mol', xy=(T_TIP, tip), xytext=(28.45, 8e3),
              ha='left', va='bottom', color='0.2',
              arrowprops=dict(arrowstyle='-|>', color='0.2', lw=LW_THIN, mutation_scale=6,
                              shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
@@ -894,7 +894,7 @@ cx.xaxis.set_minor_locator(FixedLocator([28.125, 28.375, 28.625, 28.875]))
 cx.xaxis.set_minor_formatter(NullFormatter())
 tip = np.sqrt(half_arrest_line(T_TIP, TS_BOTH_LO, TIME_COMMON_BOTH)
               * half_arrest_line(T_TIP, TS_BOTH_HI, TIME_COMMON_BOTH))
-cx.annotate(f'This work\n{EA_BOTH_LO / 1e6:.1f}–{EA_BOTH_HI / 1e6:.1f} MJ/mol', xy=(T_TIP, tip), xytext=(28.47, 5.2e3),
+cx.annotate(f'Enthalpy barrier\n{EA_BOTH_LO / 1e6:.1f}–{EA_BOTH_HI / 1e6:.1f} MJ/mol', xy=(T_TIP, tip), xytext=(28.47, 5.2e3),
             ha='left', va='bottom', color='0.2',
             arrowprops=dict(arrowstyle='-|>', color='0.2', lw=LW_THIN, mutation_scale=6,
                             shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
