@@ -343,31 +343,20 @@ for q_lo, q_hi in [(0.0031, 0.0081), (0.005, 0.010), (0.008, 0.016), (0.012, 0.0
           f'{saxs_rss(1e4, other) / rss_other.min():.0f}x smaller than without rescaling')
 
 
-# --- activation energy, free energy of activation and bond number -------------
+# --- activation energy and bond number ----------------------------------------
 # Over 0.75 K the rescaling exp[(T - T0)/T_s] and an Arrhenius factor
 # exp(-E_a/RT) have the same slope d ln(rate)/dT, so E_a = R T^2 / T_s.
 R_GAS = 8.314462618                    # J mol^-1 K^-1
-K_B = 1.380649e-23                     # J K^-1
-H_PLANCK = 6.62607015e-34              # J s
 T_MEAN = 273.15 + np.mean(list(RUNS.values()))   # K, mean of the four temperatures
 EA = R_GAS * T_MEAN**2 / TS            # J mol^-1
 EA_UNC = EA * TS_UNC / TS
 print(f'\nactivation energy at T = {T_MEAN:.1f} K: E_a = R T^2/T_s = {EA / (R_GAS * T_MEAN):.0f} '
       f'+/- {EA_UNC / (R_GAS * T_MEAN):.0f} k_B T = {EA / 1e6:.2f} +/- {EA_UNC / 1e6:.2f} MJ/mol')
 
-# Eyring: k = (k_B T/h) exp(-dG/RT).  The Arrhenius slope gives the activation
-# enthalpy dH = E_a - RT; reading the time to half arrest as 1/k gives dG.
+# Eyring: k = (k_B T/h) exp(-dG/RT), with dG = dH - T dS.  The Arrhenius slope
+# gives the activation enthalpy dH = E_a - RT.
 DH_ACT = EA - R_GAS * T_MEAN
 print(f'   activation enthalpy dH = E_a - RT = {DH_ACT / 1e6:.2f} MJ/mol')
-for T in sorted(HALF):
-    t_half = HALF[T][0]
-    T_K = 273.15 + T
-    DG_ACT = R_GAS * T_K * np.log(K_B * T_K / H_PLANCK * t_half)
-    print(f'   {T:.2f} C: t_half {t_half:.0f} s -> dG = {DG_ACT / (R_GAS * T_K):.1f} k_B T = '
-          f'{DG_ACT / 1e3:.0f} kJ/mol; T dS = dH - dG = {(DH_ACT - DG_ACT) / 1e6:.2f} MJ/mol, '
-          f'dS = {(DH_ACT - DG_ACT) / T_K / 1e3:.1f} kJ/(mol K); entropy offsets '
-          f'{100 * (1 - DG_ACT / DH_ACT):.1f}% of dH')
-print(f'   a 10^6-fold error in the rate moves dG by {np.log(1e6):.1f} k_B T')
 
 # E_a belongs to the temperature scaling (how fast the state evolves), not to the relaxation at
 # a given state: compare the fast-mode rate D0 of the four experiments at the
