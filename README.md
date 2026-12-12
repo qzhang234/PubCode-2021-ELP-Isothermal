@@ -116,7 +116,7 @@ for the speckle contrast. The earliest group of each loading is its ~20 °C
 reference: the average of the first 20 acquisitions of its heating ramp (RTD
 20.0-20.2 °C).
 
-Kept locally and gitignored: `References/`, the PDFs of cited papers used for
+Kept locally and gitignored: `reference/`, the PDFs of cited papers used for
 the citation audit. `.loglogin` and `analysis/.loglogin` are beamline
 login logs carried over from the acquisition account; nothing here uses them.
 
