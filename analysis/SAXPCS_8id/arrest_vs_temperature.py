@@ -446,8 +446,9 @@ DH_G_LO = DH_LUAN * LENGTH_FACTOR[0]                   # J/g
 DH_G_HI = DH_RIBEIRO * SALT_FACTOR                     # J/g
 DH_CHAIN_LO = DH_G_LO * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chains
 DH_CHAIN_HI = DH_G_HI * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chains
-# Heat of desolvation alone over the net heat of the transition, from
-# temperature-modulated calorimetry of (GVGVP)251 (Reguera 2007).
+# Heat of desolvation alone over the transition enthalpy, from temperature-
+# modulated calorimetry of (GVGVP)251 (Reguera 2007).  It is not assumed for
+# poly(VPAVG); it is printed beside the ratio that one chain would need.
 DESOLVATION = 4.8 / 3.7
 print('\nSupplementary Table 1: published transition enthalpies, per gram and per pentapeptide')
 for nacl, dh_cal in zip(LUAN_NACL, LUAN_DH_CAL):
@@ -473,9 +474,9 @@ for label, dh_g in (('smallest', DH_G_LO), ('largest', DH_G_HI)):
     print(f'   {label}: {dh_g:.1f} J/g = {dh_repeat / 1e3:.2f} kJ/mol per (VPAVG) pentapeptide = '
           f'{dh_chain / 1e3:.0f} kJ/mol per (VPAVG)30 chain; E_a is {EA / dh_chain:.1f}x that transition enthalpy; '
           f'N = {EA / dh_repeat:.0f} (VPAVG) pentapeptides')
-print(f'   with the heat of desolvation alone ({DESOLVATION:.2f}x the net heat), E_a is '
-      f'{EA / (DH_CHAIN_HI * DESOLVATION):.1f}x the largest heat of desolvation of one chain; '
-      f'N = {EA / (DH_G_HI * M_REPEAT * DESOLVATION):.0f} (VPAVG) pentapeptides')
+print(f'   for the desolvation of one chain to supply the barrier, the heat of desolvation would have to be '
+      f'{EA / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain; '
+      f'in (GVGVP)251 it is {DESOLVATION:.2f}x the transition enthalpy')
 print(f'\nbond number N = E_a / dH per (VPAVG) pentapeptide, (VPAVG)30 chains = N / {N_REP}; each value in water '
       f'also scaled to {N_REP} pentapeptides by linear interpolation of the chain-length data:')
 for source, dh_g, n_chain in DH_LONG:
