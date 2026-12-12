@@ -11,7 +11,7 @@ Figure 3: (a) f at the lowest Q against t_w, with the half-arrest points;
 f = A / [1 + (t~/t~_c)^n] fitted to all four isothermal experiments; (c) the
 time to half arrest of the three samples that arrest against T, with the
 band of slopes set by the T_s of each Q bin and the band of slopes that the
-heat of one (VPAVG)30 chain would give.
+transition enthalpy of one (VPAVG)30 chain would give.
 Figure 4: (a) the low-Q band intensity of every group against t~ with the T_s
 of Figure 3b; (b) f at the lowest Q of every fitted group against the low-Q
 intensity of the same group, with no rescaling.
@@ -405,34 +405,43 @@ for x_common in (3000.0, 6600.0):
     print(f'   t~ = {x_common:.0f} s: ' + '; '.join(cells))
     print(f'      relaxation time spread {spread:.1f}x, waiting time {wait_ratio:.1f}x over the same temperatures')
 
-# The heat that one (VPAVG)30 chain absorbs in the calorimetric transition, and
-# the bond number N = E_a / (transition enthalpy of one (VPAVG) pentapeptide).
-# The heat has not been measured for this construct and buffer; published
+# The transition enthalpy of one (VPAVG)30 chain, i.e. the heat that the chain
+# absorbs in the calorimetric transition on heating, and the bond number
+# N = E_a / (transition enthalpy of one (VPAVG) pentapeptide).  The transition
+# enthalpy has not been measured for this construct and buffer; published
 # calorimetry bounds it.
 M_REPEAT = 99.131 + 97.115 + 71.078 + 99.131 + 57.051   # g/mol, one (VPAVG) pentapeptide
 CAL = 4.184                                            # J per cal
 N_REP = 30                                             # (VPAVG) pentapeptides in one (VPAVG)30 chain
-# Heat of the transition of poly(VPAVG) in water, on heating: J/g, and the
+# Transition enthalpy of poly(VPAVG) in water, on heating: J/g, and the
 # number of (VPAVG) pentapeptides per poly(VPAVG) chain.
 DH_LUAN = 6.52 * CAL        # J/g, Luan 1991: synthetic, above 50 kDa, 10 mg/mL
+DH_REGUERA = 34.0           # J/g, Reguera 2003: synthetic, M_n = 74.8 kDa, 125 mg/mL
 DH_RIBEIRO = 34.0           # J/g, Ribeiro 2009: recombinant (VPAVG)62, 50 mg/mL
 DH_LONG = [('Luan 1991, synthetic, >50 kDa', DH_LUAN, 118),
+           ('Reguera 2003, synthetic, 74.8 kDa', DH_REGUERA, 177),
            ('Ribeiro 2009, recombinant (VPAVG)62', DH_RIBEIRO, 62)]
-# Salt raises the heat of poly(VPAVG): 6.52, 7.10, 8.32 and 9.02 cal/g in 0,
-# 0.5, 1.0 and 1.5 M NaCl, a slope of 1.80 cal/g per mol/L (Luan 1991, Table I).
-# The buffer used here holds 0.25 M NaCl.
+# Salt raises the transition enthalpy of poly(VPAVG): 6.52, 7.10, 8.32 and
+# 9.02 cal/g in 0, 0.5, 1.0 and 1.5 M NaCl, a slope of 1.80 cal/g per mol/L
+# (Luan 1991, Table I).  The buffer used here holds 0.25 M NaCl.
+LUAN_NACL = [0.0, 0.5, 1.0, 1.5]                       # mol/L
+LUAN_DH_CAL = [6.52, 7.10, 8.32, 9.02]                 # cal/g
 NACL = 0.25                                            # mol/L
 SALT_FACTOR = 1 + (1.80 / 6.52) * NACL
-# A shorter chain lowers the heat.  Transition enthalpy of a related ELP,
-# [(VPGVG)2 VPGEG (VPGVG)2]n at pH 2.5, against chain length (Girotti 2004,
-# Fig. 4, read off the plot): pentapeptides per chain, and J/g.
+# A shorter chain lowers the transition enthalpy.  Transition enthalpy of a
+# related ELP, [(VPGVG)2 VPGEG (VPGVG)2]n at pH 2.5, against chain length
+# (Girotti 2004, Fig. 4, read off the plot): pentapeptides per chain, and J/g.
+# One pentapeptide of this ELP has the mean mass of four (VPGVG) and one (VPGEG).
 GIROTTI_N = np.array([25, 45, 75, 150, 225])
 GIROTTI_DH = np.array([4.49, 7.82, 8.24, 8.87, 9.03])
 LENGTH_FACTOR = GIROTTI_DH / GIROTTI_DH[-1]            # heat per gram relative to the longest chain
-# The range of heat drawn in Figure 3c.  Smallest: the smaller value in water
-# with the reduction found for the chain of 25 pentapeptides.  Largest: the
-# larger value in water with the rise from 0.25 M NaCl and no reduction for
-# chain length.
+M_VPGVG = 99.131 + 97.115 + 57.051 + 99.131 + 57.051    # g/mol
+M_VPGEG = 99.131 + 97.115 + 57.051 + 129.114 + 57.051   # g/mol
+M_REPEAT_GIROTTI = (4 * M_VPGVG + M_VPGEG) / 5          # g/mol
+# The range of transition enthalpy drawn in Figure 3c.  Smallest: the smallest
+# value in water with the reduction found for the chain of 25 pentapeptides.
+# Largest: the largest value in water (Reguera 2003 and Ribeiro 2009 agree) with
+# the rise from 0.25 M NaCl and no reduction for chain length.
 DH_G_LO = DH_LUAN * LENGTH_FACTOR[0]                   # J/g
 DH_G_HI = DH_RIBEIRO * SALT_FACTOR                     # J/g
 DH_CHAIN_LO = DH_G_LO * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chains
@@ -440,18 +449,32 @@ DH_CHAIN_HI = DH_G_HI * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chai
 # Heat of desolvation alone over the net heat of the transition, from
 # temperature-modulated calorimetry of (GVGVP)251 (Reguera 2007).
 DESOLVATION = 4.8 / 3.7
-print(f'\nheat of one (VPAVG)30 chain ({M_REPEAT:.2f} g/mol per (VPAVG) pentapeptide, {N_REP} per chain):')
-print(f'   salt: {NACL} M NaCl raises the heat {SALT_FACTOR:.3f}-fold (Luan 1991)')
+print('\nSupplementary Table 1: published transition enthalpies, per gram and per pentapeptide')
+for nacl, dh_cal in zip(LUAN_NACL, LUAN_DH_CAL):
+    print(f'   Luan 1991, poly(VPAVG), {nacl:.1f} M NaCl: {dh_cal:.2f} cal/g = {dh_cal * CAL:.1f} J/g = '
+          f'{dh_cal * CAL * M_REPEAT / 1e3:.1f} kJ/mol per (VPAVG) pentapeptide')
+for source, dh_g in (('Reguera 2003, poly(VPAVG), 74.8 kDa', DH_REGUERA), ('Ribeiro 2009, (VPAVG)62', DH_RIBEIRO)):
+    print(f'   {source}, water: {dh_g:.0f} J/g = {dh_g * M_REPEAT / 1e3:.1f} kJ/mol per (VPAVG) pentapeptide')
+print(f'   Reguera 2003: 74777 g/mol / {M_REPEAT:.2f} g/mol = {74777 / M_REPEAT:.0f} (VPAVG) pentapeptides; '
+      f'Luan 1991: 50000 g/mol / {M_REPEAT:.2f} g/mol = {50000 / M_REPEAT:.0f}')
+for n, dh_g in zip(GIROTTI_N, GIROTTI_DH):
+    print(f'   Girotti 2004, {n} pentapeptides ({M_REPEAT_GIROTTI:.1f} g/mol each): {dh_g:.1f} J/g = '
+          f'{dh_g * M_REPEAT_GIROTTI / 1e3:.1f} kJ/mol per pentapeptide')
+print(f'   longest chain of Girotti 2004 over poly(VPAVG) in water: '
+      f'{GIROTTI_DH[-1] * M_REPEAT_GIROTTI / (DH_RIBEIRO * M_REPEAT):.2f} to '
+      f'{GIROTTI_DH[-1] * M_REPEAT_GIROTTI / (DH_LUAN * M_REPEAT):.2f}')
+print(f'\ntransition enthalpy of one (VPAVG)30 chain ({M_REPEAT:.2f} g/mol per (VPAVG) pentapeptide, {N_REP} per chain):')
+print(f'   salt: {NACL} M NaCl raises the transition enthalpy {SALT_FACTOR:.3f}-fold (Luan 1991)')
 print('   chain length (Girotti 2004), heat per gram relative to 225 pentapeptides: '
       + ', '.join(f'{n} pentapeptides {factor:.2f}' for n, factor in zip(GIROTTI_N, LENGTH_FACTOR)))
 for label, dh_g in (('smallest', DH_G_LO), ('largest', DH_G_HI)):
     dh_repeat = dh_g * M_REPEAT            # J/mol per (VPAVG) pentapeptide
     dh_chain = dh_repeat * N_REP           # J/mol per (VPAVG)30 chain
     print(f'   {label}: {dh_g:.1f} J/g = {dh_repeat / 1e3:.2f} kJ/mol per (VPAVG) pentapeptide = '
-          f'{dh_chain / 1e3:.0f} kJ/mol per (VPAVG)30 chain; E_a is {EA / dh_chain:.1f}x that heat; '
+          f'{dh_chain / 1e3:.0f} kJ/mol per (VPAVG)30 chain; E_a is {EA / dh_chain:.1f}x that transition enthalpy; '
           f'N = {EA / dh_repeat:.0f} (VPAVG) pentapeptides')
 print(f'   with the heat of desolvation alone ({DESOLVATION:.2f}x the net heat), E_a is '
-      f'{EA / (DH_CHAIN_HI * DESOLVATION):.1f}x the largest heat of one chain; '
+      f'{EA / (DH_CHAIN_HI * DESOLVATION):.1f}x the largest heat of desolvation of one chain; '
       f'N = {EA / (DH_G_HI * M_REPEAT * DESOLVATION):.0f} (VPAVG) pentapeptides')
 print(f'\nbond number N = E_a / dH per (VPAVG) pentapeptide, (VPAVG)30 chains = N / {N_REP}; each value in water '
       f'also scaled to {N_REP} pentapeptides by linear interpolation of the chain-length data:')
@@ -471,9 +494,9 @@ print(f'   Luan 1991: 0.5 M NaCl raises the enthalpy {3.01 / 2.76:.3f}-fold (2.7
 # through the same point, the mean temperature of the three and the geometric
 # mean of their times, so that only slopes are compared.  The gray band spans
 # the T_s of the five Q bins, each widened by its bootstrap s.d.; the purple
-# band spans the slopes that would follow if the barrier were the heat that one
-# (VPAVG)30 chain absorbs in the calorimetric transition, DH_CHAIN_LO to
-# DH_CHAIN_HI above, converted with T_s = R T^2 / E.
+# band spans the slopes that would follow if the barrier were the transition
+# enthalpy of one (VPAVG)30 chain, DH_CHAIN_LO to DH_CHAIN_HI above, converted
+# with T_s = R T^2 / E.
 HALF_T = np.array(sorted(HALF))                                  # C
 HALF_TIME = np.array([HALF[T][0] for T in HALF_T])               # s
 T_COMMON = float(np.mean(HALF_T))
@@ -494,7 +517,7 @@ def half_arrest_line(T_c, ts, time_common):
 print(f'\nFigure 3c: the three half-arrest times, both bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
 print(f'   the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = E_a '
       f'{R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6:.2f} MJ/mol')
-print(f'   heat of one chain {DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol = '
+print(f'   transition enthalpy of one chain {DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol = '
       f'T_s {TS_HEAT_LO:.2f}-{TS_HEAT_HI:.2f} K; '
       f'over 0.5 K it would change the time {np.exp(0.5 / TS_HEAT_HI):.2f}-{np.exp(0.5 / TS_HEAT_LO):.2f}x, '
       f'against the measured {HALF_TIME[0] / HALF_TIME[-1]:.1f}x')
@@ -548,7 +571,7 @@ print(f'   lowest Q with the ramp included: T_s = {TS_RAMP:.3f} +/- {TS_RAMP_UNC
       f'{TS_UNC:.3f} K), t~_c = {np.exp(params_ramp[1]):.0f} s, n = {params_ramp[2]:.2f}, A = {params_ramp[0]:.3f}; '
       f'residual {np.sqrt(CHI_RAMP / (n_ramp - 4)):.1f} fit uncertainties (without: {residual_scaled:.1f})')
 print(f'   E_a = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol = {EA_RAMP / (R_GAS * T_MEAN):.0f} k_B T '
-      f'(without: {EA / 1e6:.2f}), {EA_RAMP / DH_CHAIN_HI:.1f}-{EA_RAMP / DH_CHAIN_LO:.1f}x the heat of '
+      f'(without: {EA / 1e6:.2f}), {EA_RAMP / DH_CHAIN_HI:.1f}-{EA_RAMP / DH_CHAIN_LO:.1f}x the transition enthalpy of '
       f'one chain, '
       f'{DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol (without: {EA / DH_CHAIN_HI:.1f}-{EA / DH_CHAIN_LO:.1f}x)')
 for k in range(len(QI)):
@@ -713,7 +736,7 @@ ax2.text(0.04, 0.05, f'$T_s$ = {TS:.2f} $\\pm$ {TS_UNC:.2f} K', transform=ax2.tr
 add_minor_grid(ax2)
 
 # (c) the time to half arrest against T, with both bands of slope through the common point.
-# The band for the heat of one chain is purple, a hue none of the four temperatures
+# The band for the transition enthalpy of one chain is purple, a hue none of the four temperatures
 # uses: a light fill between two edge lines, with its label in the same purple
 # (5:1 on white).
 T_LINE = np.linspace(28.1, 28.9, 50)
@@ -750,7 +773,7 @@ ax3.annotate(f'Enthalpy barrier\n{EA_BAND_LO:.1f}–{EA_BAND_HI:.1f} MJ/mol', xy
 T_TIP_HEAT = 28.20
 tip_heat = np.sqrt(half_arrest_line(T_TIP_HEAT, TS_HEAT_LO, TIME_COMMON)
                    * half_arrest_line(T_TIP_HEAT, TS_HEAT_HI, TIME_COMMON))
-ax3.annotate(f'Heat of one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_HEAT, tip_heat),
+ax3.annotate(f'Transition enthalpy\nof one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_HEAT, tip_heat),
              xytext=(28.13, 4.2e2), ha='left', va='bottom', color=HEAT_COLOR,
              arrowprops=dict(arrowstyle='-|>', color=HEAT_COLOR, lw=LW_THIN, mutation_scale=6,
                              shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
@@ -864,8 +887,8 @@ save_fig(fig2, os.path.join(HERE, 'FigureS11_Collapse_AllQ.pdf'))
 # ---- SI Fig. S10 ---------------------------------------------------------------
 # Figure 3c again.  Each star is a half-arrest time counted from arrival at the
 # target; the dot above it is the same time with the ramp included.  The gray
-# band holds the slopes of both readings, the purple band those that the heat of
-# one (VPAVG)30 chain would give.
+# band holds the slopes of both readings, the purple band those that the
+# transition enthalpy of one (VPAVG)30 chain would give.
 fig5 = plt.figure(figsize=(SINGLE_COL, 3.1))
 cx = fig5.add_axes([0.165, 0.27, 0.805, 0.705])
 cx.fill_between(T_LINE, half_arrest_line(T_LINE, TS_HEAT_LO, TIME_COMMON_BOTH),
@@ -900,7 +923,7 @@ cx.annotate(f'Enthalpy barrier\n{EA_BOTH_LO / 1e6:.1f}–{EA_BOTH_HI / 1e6:.1f} 
                             shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
 tip_heat = np.sqrt(half_arrest_line(T_TIP_HEAT, TS_HEAT_LO, TIME_COMMON_BOTH)
                    * half_arrest_line(T_TIP_HEAT, TS_HEAT_HI, TIME_COMMON_BOTH))
-cx.annotate(f'Heat of one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_HEAT, tip_heat),
+cx.annotate(f'Transition enthalpy\nof one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol', xy=(T_TIP_HEAT, tip_heat),
             xytext=(28.13, 6.2e2), ha='left', va='bottom', color=HEAT_COLOR,
             arrowprops=dict(arrowstyle='-|>', color=HEAT_COLOR, lw=LW_THIN, mutation_scale=6,
                             shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
