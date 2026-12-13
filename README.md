@@ -18,7 +18,7 @@ make papers     # compile main.pdf and si.pdf into manuscript/build/
 make submission # standalone LaTeX sources with embedded references and figures, as one zip
 make all        # figures + papers
 make check      # report undefined citations / references / missing figures
-make robustness # recompute the robustness numbers of Supplementary Notes 4.3 and 6.2 (no figure)
+make robustness # recompute the robustness numbers of Supplementary Notes 3.4 and 4.3 (no figure)
 make clean      # remove LaTeX aux files, keep the PDFs
 ```
 
@@ -53,9 +53,9 @@ Some numbers in the text come from scripts that print them rather than draw:
 
 | Script | Prints | Run by |
 |---|---|---|
-| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Note 6: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
+| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Notes 3 and 4: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
 | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then E_a = k_B T^2/T_s, the enthalpy of activation E_a - k_B T, D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Note 6.6 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, E_a and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
-| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 4.3 and 6.2); about six minutes | `make robustness` |
+| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 3.4 and 4.3); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
 | `analysis/Rad_Dam_Check/Flux_Cal.py` | the raw flux for the recorded PIN-diode reading | by hand |
@@ -162,7 +162,7 @@ instead would put the first group at about 6 s rather than about 300 s, more
 than a decade early on the logarithmic axes of Figs. 3 and 4, and would bias T_s low. Groups
 that start before t_w = 0 belong to the ramp and are not fitted.
 
-**Absolute intensity** (`abs_xsec.py`; Supplementary Note 3). I_abs(Q) = N_frames /
+**Absolute intensity** (`abs_xsec.py`; Supplementary Note 3.2). I_abs(Q) = N_frames /
 (t_exp F T L dOmega) x I(Q), following Sheyfer et al., Phys. Rev. Lett. 125,
 125504 (2020), Eq. S1, with I(Q) in photons per pixel per frame, t_exp = 2 s,
 L = 2 mm and dOmega = (76 um / 7.8 m)^2. Each averaged file carries the mean
@@ -180,7 +180,7 @@ original beamline notebooks (not in this repository) to 2% when the thickness
 is set to their 1 mm.
 
 **Background subtraction** (`series_2021_3.py`, `temperature_series_2021-3.py`;
-Supplementary Note 6.2). The empty cell E0411 is subtracted on the absolute scale with
+Supplementary Note 3.3). The empty cell E0411 is subtracted on the absolute scale with
 the coefficient `BG_COEF` = 0.80. Six candidate background measurements exist,
 and their beamline labels do not reliably say what was in the cell, so the
 choice rests on the monitors and on I(Q): E0411 is the only one with material
@@ -204,7 +204,7 @@ the points sit on the edge of the beamstop shadow. Loading D8 was measured at
 reference is the later one, H0403.
 
 **Speckle contrast** (`xpcs_fit.measure_beta()`, `contrast_2021-3.py`; Supplementary
-Note 6.2). beta is a property of the beam and the detector, so it is
+Note 3.4). beta is a property of the beam and the detector, so it is
 measured once and held fixed in every fit. The correlation function of a
 static sample is flat at 1 + beta. On the static standard B0005 (NIST glassy
 carbon) the flat level is taken in every Q bin, and beta = 0.141 is the
@@ -216,7 +216,7 @@ pixel at 0.0214 A^-1. One scalar serves every bin and every group, because
 inside the plateau the bin-to-bin scatter is noise that a per-bin beta would
 feed into f.
 
-**The correlation-function fit** (`xpcs_fit.py`; Supplementary Notes 4.1-4.3 and 6.3).
+**The correlation-function fit** (`xpcs_fit.py`; Supplementary Notes 4.1-4.3).
 Equation 2 is fitted to the five lowest dynamic Q bins, 0.00359-0.00756 A^-1
 (175-83 nm); above them the intensity has fallen by more than an order of
 magnitude and g2 is dominated by counting noise. Within a group, f and
@@ -258,7 +258,7 @@ triangles. The script prints the RTD range of each ~20 C reference
 each isothermal experiment) and the number of groups at the target and fitted.
 
 **The temperature collapse and the SAXS on the same rescaled time axis**
-(`arrest_vs_temperature.py`; Supplementary Note 6.5). f at the lowest Q of all 34
+(`arrest_vs_temperature.py`; Supplementary Note 5.1). f at the lowest Q of all 34
 groups is fitted with one master curve, f = A / [1 + (t~/t~_c)^n] with
 t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
 at 0.01. T0 = 28.00 °C is a convention: exp[(T - T0)/T_s] factorises, so T0
@@ -275,7 +275,7 @@ prints the same reading for thresholds of 0.3 to 0.7 and for four other Q
 bands.
 
 **The time to half arrest against temperature, and arrest against structure**
-(`arrest_vs_temperature.py`; Supplementary Note 6.5). Fig. 3c plots the three
+(`arrest_vs_temperature.py`; Supplementary Note 5.2). Fig. 3c plots the three
 measured half-arrest times on a logarithmic axis against T. Both bands of
 slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
@@ -289,7 +289,7 @@ if a midpoint matches more or fewer than one SAXS group. Fig. 4 is drawn at
 5.0 in rather than 7.0 in, so that its two panels come out square
 (`DOUBLE_COL_NARROW` in `figure_style.py`).
 
-**The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 6.5,
+**The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 5.6,
 Supplementary Fig. 10). t_w counts from arrival at the target, but the
 0.1 °C/min ramp from 20 °C comes first. `ramp_time(T, T_s)` integrates
 exp[(T_RTD - T)/T_s] over the RTD readings of `trace_2021-3.csv` up to
@@ -401,7 +401,7 @@ earliest group of each run replaced by its first 20 ramp acquisitions (the
 averaged); each 6 °C reference and the static standard, averaged whole; and,
 with the argument `empties`, the six candidate backgrounds. Run both calls
 after a reprocessing. Every group passes two
-outlier cuts (Supplementary Note 5.3). The first, `outlier_removal()` in
+outlier cuts (Supplementary Note 3.1). The first, `outlier_removal()` in
 `common/utils.py`, compares the shape of each acquisition's g2, g2
 uncertainty and log I(Q) with the rest of the group by cosine similarity and
 drops the least similar 5% on each. The second, in `average_ranges.py`, drops

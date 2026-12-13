@@ -177,7 +177,7 @@ check:
 	@grep -hE "No file|not found" $(BUILD)/*.log 2>/dev/null | grep -iE '\.pdf|\.png' || true
 	@echo "== done (no lines under a heading means clean) =="
 
-# --- the robustness check of Supplementary Notes 4.3 and 6.2 -----------------
+# --- the robustness check of Supplementary Notes 3.4 and 4.3 -----------------
 # Numbers only; this one draws nothing, so it is a prerequisite of nothing and
 # `make all` does not run it.  It refits all 34 groups five ways (listed in its
 # docstring) and takes about six minutes.  Run it when those Supplementary
