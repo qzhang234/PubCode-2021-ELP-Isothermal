@@ -86,7 +86,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── abs_xsec.py       shared: the ion-chamber calibration to absolute intensity (mm^-1)
 │   │   ├── reduce_babnigg202110.py, average_ranges.py, nexus_convert_babnigg202110.py,
 │   │   │   restore_dx_metadata_2021-3.py, make_qmap_babnigg202110.py,
-│   │   │   sweep_stuck_pixels_2021-3.py, run_babnigg202110_correlations.sh,
+│   │   │   sweep_stuck_pixels_2021-3.py, run_ and stop_babnigg202110_correlations.sh,
 │   │   │   run_empties_correlations_2021-3.sh
 │   │   │                     beamline-side code that produced data_2021-3/, never run by make (see below)
 │   │   ├── *_manifest.csv, nexus_manual.txt   records of the NeXus conversion
@@ -366,7 +366,7 @@ and `boost_corr`.
 | `analysis/SAXPCS_8id/restore_dx_metadata_2021-3.py` | the same pair; checks that every file carries its monitors |
 | `analysis/SAXPCS_8id/make_qmap_babnigg202110.py` | the same pair, the detector blemish map and the pySimpleMask source under `/home/beams*/8IDIUSER` |
 | `analysis/SAXPCS_8id/sweep_stuck_pixels_2021-3.py` | the NeXus tree |
-| `analysis/SAXPCS_8id/run_babnigg202110_correlations.sh` | the NeXus tree; drives `boost_corr_bin` on a GPU host |
+| `analysis/SAXPCS_8id/run_babnigg202110_correlations.sh`, `stop_babnigg202110_correlations.sh` | the NeXus tree; start `boost_corr_bin` on a GPU host, and stop that run before the beam returns |
 | `analysis/SAXPCS_8id/run_empties_correlations_2021-3.sh` | the NeXus tree; the `boost_corr_bin` run of the six candidate backgrounds, copied verbatim from `correlation_run_empties/run.sh` there |
 | `analysis/SAXPCS_8id/reduce_babnigg202110.py` | `/gdata/s8id-dmdtn/2021-3/babnigg202110_nexus/reprocess_results`, the per-acquisition results `data_2021-3/` is averaged from. It averages through `average_ranges.py`, which uses `analysis/common/utils.py`. |
 | `analysis/SAXPCS_8id/average_ranges.py` | the same `reprocess_results`; `reduce_babnigg202110.py` points it there |
