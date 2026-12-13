@@ -2,7 +2,7 @@
 Figure5_Assembly_Leads_Arrest.pdf), SI Fig. S9 (file
 FigureS11_Collapse_AllQ.pdf) and SI Fig. S10 (file
 FigureS13_Half_Arrest_Ramp.pdf): how the rate of arrest depends on temperature,
-the one rescaling of the waiting time that collapses it, the activation energy
+the one rescaling of the waiting time that collapses it, the enthalpy barrier
 that follows, and the low-Q SAXS of the same groups on the same rescaled time axis.  Prints
 the numbers the text quotes.
 
@@ -343,22 +343,25 @@ for q_lo, q_hi in [(0.0031, 0.0081), (0.005, 0.010), (0.008, 0.016), (0.012, 0.0
           f'{saxs_rss(1e4, other) / rss_other.min():.0f}x smaller than without rescaling')
 
 
-# --- activation energy and bond number ----------------------------------------
-# Over 0.75 K the rescaling exp[(T - T0)/T_s] and an Arrhenius factor
-# exp(-E_a/RT) have the same slope d ln(rate)/dT, so E_a = R T^2 / T_s.
+# --- enthalpy barrier and bond number -----------------------------------------
+# Over 0.75 K the rescaling exp[(T - T0)/T_s] and the rate of a thermally
+# activated step, k = nu exp(dS/R) exp(-dH/RT) with nu and dS constant, have the
+# same slope d ln(rate)/dT, so the enthalpy barrier is dH = R T^2 / T_s.  An
+# Arrhenius analysis reports the same number as the activation energy E_a, which
+# is why the variables below are named EA.
 R_GAS = 8.314462618                    # J mol^-1 K^-1
 T_MEAN = 273.15 + np.mean(list(RUNS.values()))   # K, mean of the four temperatures
 EA = R_GAS * T_MEAN**2 / TS            # J mol^-1
 EA_UNC = EA * TS_UNC / TS
-print(f'\nactivation energy at T = {T_MEAN:.1f} K: E_a = R T^2/T_s = {EA / (R_GAS * T_MEAN):.0f} '
+print(f'\nenthalpy barrier at T = {T_MEAN:.1f} K: dH = R T^2/T_s = {EA / (R_GAS * T_MEAN):.0f} '
       f'+/- {EA_UNC / (R_GAS * T_MEAN):.0f} k_B T = {EA / 1e6:.2f} +/- {EA_UNC / 1e6:.2f} MJ/mol')
 
-# Eyring: k = (k_B T/h) exp(-dG/RT), with dG = dH - T dS.  The Arrhenius slope
-# gives the activation enthalpy dH = E_a - RT.
+# With the transition-state prefactor nu = k_B T/h (Eyring) the slope is
+# (dH + RT)/(R T^2), so the enthalpy barrier is RT smaller.
 DH_ACT = EA - R_GAS * T_MEAN
-print(f'   activation enthalpy dH = E_a - RT = {DH_ACT / 1e6:.2f} MJ/mol')
+print(f'   with the prefactor k_B T/h: dH = R T^2/T_s - RT = {DH_ACT / 1e6:.2f} MJ/mol')
 
-# E_a belongs to the temperature scaling (how fast the state evolves), not to the relaxation at
+# The enthalpy barrier belongs to the temperature scaling (how fast the state evolves), not to the relaxation at
 # a given state: compare the fast-mode rate D0 of the four experiments at the
 # same rescaled time t~.  Only groups with f0 >= 0.25, where the fast decay fixes
 # a rate (as in Figure 2c); D0 interpolated in log-log between bracketing groups.
@@ -396,7 +399,7 @@ for x_common in (3000.0, 6600.0):
 
 # The transition enthalpy of one (VPAVG)30 chain, i.e. the heat that the chain
 # absorbs in the calorimetric transition on heating, and the bond number
-# N = E_a / (transition enthalpy of one (VPAVG) pentapeptide).  The transition
+# N = dH / (transition enthalpy of one (VPAVG) pentapeptide).  The transition
 # enthalpy has not been measured for this construct and buffer; published
 # calorimetry bounds it.
 M_REPEAT = 99.131 + 97.115 + 71.078 + 99.131 + 57.051   # g/mol, one (VPAVG) pentapeptide
@@ -461,12 +464,12 @@ for label, dh_g in (('smallest', DH_G_LO), ('largest', DH_G_HI)):
     dh_repeat = dh_g * M_REPEAT            # J/mol per (VPAVG) pentapeptide
     dh_chain = dh_repeat * N_REP           # J/mol per (VPAVG)30 chain
     print(f'   {label}: {dh_g:.1f} J/g = {dh_repeat / 1e3:.2f} kJ/mol per (VPAVG) pentapeptide = '
-          f'{dh_chain / 1e3:.0f} kJ/mol per (VPAVG)30 chain; E_a is {EA / dh_chain:.1f}x that transition enthalpy; '
+          f'{dh_chain / 1e3:.0f} kJ/mol per (VPAVG)30 chain; the enthalpy barrier is {EA / dh_chain:.1f}x that transition enthalpy; '
           f'N = {EA / dh_repeat:.0f} (VPAVG) pentapeptides')
 print(f'   for the desolvation of one chain to supply the barrier, the heat of desolvation would have to be '
       f'{EA / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain; '
       f'in (GVGVP)251 it is {DESOLVATION:.2f}x the transition enthalpy')
-print(f'\nbond number N = E_a / dH per (VPAVG) pentapeptide, (VPAVG)30 chains = N / {N_REP}; each value in water '
+print(f'\nbond number N = enthalpy barrier / transition enthalpy per (VPAVG) pentapeptide, (VPAVG)30 chains = N / {N_REP}; each value in water '
       f'also scaled to {N_REP} pentapeptides by linear interpolation of the chain-length data:')
 for source, dh_g, n_chain in DH_LONG:
     scale = np.interp(N_REP, GIROTTI_N, GIROTTI_DH) / np.interp(n_chain, GIROTTI_N, GIROTTI_DH)
@@ -505,19 +508,19 @@ def half_arrest_line(T_c, ts, time_common):
 
 
 print(f'\nFigure 3c: the three half-arrest times, both bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
-print(f'   the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = E_a '
+print(f'   the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = enthalpy barrier '
       f'{R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6:.2f} MJ/mol')
 print(f'   transition enthalpy of one chain {DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol = '
       f'T_s {TS_HEAT_LO:.2f}-{TS_HEAT_HI:.2f} K; '
       f'over 0.5 K it would change the time {np.exp(0.5 / TS_HEAT_HI):.2f}-{np.exp(0.5 / TS_HEAT_LO):.2f}x, '
       f'against the measured {HALF_TIME[0] / HALF_TIME[-1]:.1f}x')
-print(f'   the three times alone: T_s {TS_THREE:.3f} K = E_a {R_GAS * T_MEAN**2 / TS_THREE / 1e6:.2f} MJ/mol; '
+print(f'   the three times alone: T_s {TS_THREE:.3f} K = enthalpy barrier {R_GAS * T_MEAN**2 / TS_THREE / 1e6:.2f} MJ/mol; '
       f'the middle point lies {100 * (HALF_TIME[1] / np.sqrt(HALF_TIME[0] * HALF_TIME[2]) - 1):+.1f}% '
       f'off the line through the outer two')
 T_AXIS = 273.15 + np.linspace(28.1, 28.9, 161)                  # K, the axis of Figure 3c
-ln_arrhenius = EA / (R_GAS * T_AXIS)                             # ln of the Arrhenius time, up to a constant
+ln_arrhenius = EA / (R_GAS * T_AXIS)                             # ln of a time that varies as exp(dH/RT), up to a constant
 bend = ln_arrhenius - np.polyval(np.polyfit(T_AXIS, ln_arrhenius, 1), T_AXIS)
-print(f'   on the linear T axis an Arrhenius law with E_a = {EA / 1e6:.2f} MJ/mol is straight to within '
+print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA / 1e6:.2f} MJ/mol is straight to within '
       f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
 
 # --- the ramp before t_w = 0 (SI Fig. S10) ------------------------------------
@@ -560,7 +563,7 @@ for T in sorted(RAMP):
 print(f'   lowest Q with the ramp included: T_s = {TS_RAMP:.3f} +/- {TS_RAMP_UNC:.3f} K (without: {TS:.3f} +/- '
       f'{TS_UNC:.3f} K), t~_c = {np.exp(params_ramp[1]):.0f} s, n = {params_ramp[2]:.2f}, A = {params_ramp[0]:.3f}; '
       f'residual {np.sqrt(CHI_RAMP / (n_ramp - 4)):.1f} fit uncertainties (without: {residual_scaled:.1f})')
-print(f'   E_a = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol = {EA_RAMP / (R_GAS * T_MEAN):.0f} k_B T '
+print(f'   enthalpy barrier = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol = {EA_RAMP / (R_GAS * T_MEAN):.0f} k_B T '
       f'(without: {EA / 1e6:.2f}), {EA_RAMP / DH_CHAIN_HI:.1f}-{EA_RAMP / DH_CHAIN_LO:.1f}x the transition enthalpy of '
       f'one chain, '
       f'{DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol (without: {EA / DH_CHAIN_HI:.1f}-{EA / DH_CHAIN_LO:.1f}x)')
@@ -595,12 +598,12 @@ for k in range(len(HALF_T)):
                  f'(+{100 * HALF_ADDED[k] / HALF_TIME[k]:.1f}%)')
 print('   half-arrest times with the ramp included: ' + '; '.join(cells))
 print(f'   {HALF_TIME_RAMP[0] / HALF_TIME_RAMP[-1]:.1f}-fold over 0.5 K (without: {HALF_TIME[0] / HALF_TIME[-1]:.1f}); '
-      f'the three alone: T_s {TS_THREE_RAMP:.3f} K = E_a {R_GAS * T_MEAN**2 / TS_THREE_RAMP / 1e6:.2f} MJ/mol, '
+      f'the three alone: T_s {TS_THREE_RAMP:.3f} K = enthalpy barrier {R_GAS * T_MEAN**2 / TS_THREE_RAMP / 1e6:.2f} MJ/mol, '
       f'the middle point {100 * (HALF_TIME_RAMP[1] / np.sqrt(HALF_TIME_RAMP[0] * HALF_TIME_RAMP[2]) - 1):+.1f}% '
       f'off the line through the outer two')
 print(f'   the five Q bins with the ramp included: T_s {np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR):.3f}-'
       f'{np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR):.3f} K')
-print(f'   SI Fig. S10: one band for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = E_a '
+print(f'   SI Fig. S10: one band for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = enthalpy barrier '
       f'{EA_BOTH_LO / 1e6:.2f}-{EA_BOTH_HI / 1e6:.2f} MJ/mol; both bands through '
       f'({T_COMMON:.2f} C, {TIME_COMMON_BOTH:.0f} s)')
 
