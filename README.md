@@ -36,6 +36,7 @@ directories on `TEXINPUTS`.
 | Fig. 2 | `analysis/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf` | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | `data_2021-3/` |
 | Fig. 3 | `analysis/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf` | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | `data_2021-3/` |
 | Fig. 4 | `analysis/SAXPCS_8id/Figure5_Assembly_Leads_Arrest.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
+| Fig. 5 | `analysis/SAXPCS_8id/Figure6_Enthalpy_Barrier.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 | Supplementary Fig. 1 | panel a typeset in `si.tex`; panel b `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
 | Supplementary Fig. 2 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |
 | Supplementary Fig. 3 | `analysis/Rad_Dam_Check/FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | `Rad_Dam_Check/cluster_results/`, `Pind_calibration.csv` |
@@ -54,7 +55,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Notes 3 and 4: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Notes 6.4 and 6.9 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, the enthalpy barrier and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Notes 6.4 and 6.9 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the T_s of the low-Q intensity on its own with its bootstrap uncertainty, the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, the enthalpy barrier and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 3.4 and 4.3); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
@@ -75,7 +76,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── data_2021-3/                  committed reduced data (127 MB): 85 averaged NeXus files
 │   │   │                                 and trace_2021-3.csv, one row per acquisition
 │   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Supplementary Figs. 4-8
-│   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 and 4, Supplementary Figs. 9 and 10
+│   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 to 5, Supplementary Figs. 9 and 10
 │   │   ├── calibration_figure.py         figure script: Supplementary Fig. 2
 │   │   ├── general_model_check.py        robustness numbers, no figure
 │   │   ├── contrast_2021-3.py            speckle contrast, no figure
@@ -132,7 +133,7 @@ login logs carried over from the acquisition account; nothing here uses them.
     --> reduce_babnigg202110.py + average_ranges.py   groups of 100 acquisitions, two outlier cuts
 analysis/SAXPCS_8id/data_2021-3/               committed; everything below runs from here
     --> temperature_series_2021-3.py  --> Fig. 2, Supplementary Figs. 4-8
-    --> arrest_vs_temperature.py      --> Figs. 3 and 4, Supplementary Figs. 9 and 10
+    --> arrest_vs_temperature.py      --> Figs. 3 to 5, Supplementary Figs. 9 and 10
     --> general_model_check.py, contrast_2021-3.py  --> numbers on stdout
 abs_xsec.py constants                 --> calibration_figure.py   --> Supplementary Fig. 2
 analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Supplementary Fig. 3
@@ -269,25 +270,29 @@ intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
 every group at the target is used, fitted or not. The T_s that superposes
 Ibar_lowQ on its own minimises, on a grid from 0.10 to 1.50 K in steps of
-0.005 K, the scatter of log Ibar_lowQ about one cubic in log t~. A sample is half arrested when f at the lowest Q falls to 0.5,
+0.005 K, the scatter of log Ibar_lowQ about one cubic in log t~. Its uncertainty is the standard
+deviation over 200 bootstrap resamples of whole groups, drawn from all four isothermal
+experiments (random seed 0): 0.235 +/- 0.021 K. A sample is half arrested when f at the lowest Q falls to 0.5,
 interpolated linearly between the two groups that bracket it. The script also
 prints the same reading for thresholds of 0.3 to 0.7 and for four other Q
 bands.
 
 **The time to half arrest against temperature, and arrest against structure**
-(`arrest_vs_temperature.py`; Supplementary Notes 6.5 and 5.3). Fig. 3c plots the three
-measured half-arrest times on a logarithmic axis against T. Both bands of
+(`arrest_vs_temperature.py`; Supplementary Notes 6.5 and 5.3). Fig. 5 plots the three
+measured half-arrest times on a logarithmic axis against T. All three bands of
 slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
 of the five Q bins, each widened by its bootstrap s.d. (0.221-0.286 K, i.e.
-an enthalpy barrier of 2.6-3.4 MJ/mol by dH = R T^2/T_s at 301.5 K); the purple band spans the
+an enthalpy barrier of 2.6-3.4 MJ/mol by dH = R T^2/T_s at 301.5 K), drawn with a solid outline; the band
+with the dashed outline spans the T_s of the low-Q intensity on its own, widened by its bootstrap
+s.d. (0.214-0.256 K, 3.0-3.5 MJ/mol); the purple band spans the
 slopes that would follow if the barrier were the transition enthalpy of one
 (VPAVG)30 chain, 172-462 kJ/mol (T_s = 1.64-4.39 K). The 28.00 °C sample never reached f = 0.5 and is left
 out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
 intensity of the same group, matched by the group midpoint; the script stops
-if a midpoint matches more or fewer than one SAXS group. Fig. 4 is drawn at
-5.0 in rather than 7.0 in, so that its two panels come out square
-(`DOUBLE_COL_NARROW` in `figure_style.py`).
+if a midpoint matches more or fewer than one SAXS group. Figs. 3 and 4 are drawn at
+5.0 in rather than 7.0 in, so that their two panels come out square
+(`DOUBLE_COL_NARROW` in `figure_style.py`); Fig. 5 is a single panel at the single-column width.
 
 **The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 6.6,
 Supplementary Fig. 10). t_w counts from arrival at the target, but the
@@ -299,9 +304,10 @@ held there. It comes to T_s divided by the heating rate, 152-153 s at
 T_s = 0.256 K, and does not depend on T0. With `ramp=True`, `fit_bin` adds that
 time to every t_w at each T_s it tries, so T_s and the added time are fitted
 together and no parameter is added; the bootstrap is again 200 resamples of
-whole groups (random seed 0). Supplementary Fig. 10 redraws Fig. 3c with both
+whole groups (random seed 0). Supplementary Fig. 10 redraws Fig. 5 with both
 readings. Its gray band runs from the lowest per-bin T_s less its s.d. to the
-highest plus its s.d., over both readings (0.221-0.303 K), and both bands pass
+highest plus its s.d., over both readings (0.221-0.303 K), its dashed band does the same for the
+T_s of the low-Q intensity (0.214-0.301 K; 0.275 +/- 0.026 K with the ramp), and all bands pass
 through the mean temperature of the three samples and the geometric mean of
 their six half-arrest times.
 
