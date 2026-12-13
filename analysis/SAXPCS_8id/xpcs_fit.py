@@ -18,10 +18,8 @@ CONTRAST = None
 BASELINE = 1.0
 
 # beta is read from the flat part of the static standard, not from the five
-# fitted bins: the 2021-3 standard (NIST glassy carbon) is scratched, and its
-# static parasitic scattering depresses the apparent contrast at low Q, by 12%
-# in the lowest fitted bin.  The band stops before a dip at 0.0175-0.0185 A^-1
-# and before the bin of the stuck pixel at 0.0214 A^-1.
+# fitted bins, where parasitic scattering of the scratched standard lowers the
+# apparent contrast (README).
 BETA_BAND = (0.0085, 0.0165)          # A^-1
 
 # p_fast values of the profile that seeds every fit (fit_seeded)
@@ -157,6 +155,8 @@ def fit_g2_global(tau, g2, g2_err, q_indices, p1_fixed=None, p1_start=P_EXP_P0[0
         lo = lo + PQ_LO
         hi = hi + PQ_HI
 
+    # least_squares calls this function with each trial parameter vector p;
+    # it reads the data and the settings defined above
     def residual(p):
         if p1_fixed is None:
             p1, p2 = p[0], p[1]
@@ -240,6 +240,7 @@ def fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, p1_fixed=None, p1_start
         hi = hi + [PQ_HI[1], PQ_HI[2]]
     x0 = np.clip(x0, lo, hi)
 
+    # called by least_squares with each trial parameter vector p
     def residual(p):
         if p1_fixed is None:
             p_fast = p[0]

@@ -38,7 +38,7 @@ def keep_most_similar(curves, percentile=5, style='linear'):
 
 
 def outlier_removal(data_dict, label=None, percentile=5):
-    """Keep-mask of the first outlier cut (SI section 5.3).
+    """Keep-mask of the first outlier cut (Supplementary Note 3.1).
 
     data_dict holds 'g2', 'g2_err' and 'saxs_1d', each with one row per
     acquisition.  An acquisition is kept only if it passes keep_most_similar()

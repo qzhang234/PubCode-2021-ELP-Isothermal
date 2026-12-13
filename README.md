@@ -46,7 +46,7 @@ directories on `TEXINPUTS`.
 | Supplementary Fig. 10 | `analysis/SAXPCS_8id/FigureS13_Half_Arrest_Ramp.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 
 Fig. 2 is the top row of Supplementary Fig. 6: the same 28.50 °C fits, drawn twice by one
-script. Every correlation-function fit behind Figs. 2 to 4 and Supplementary Figs. 4-10 is Equation
+script. Every correlation-function fit behind Figs. 2 to 5 and Supplementary Figs. 4-10 is Equation
 2 of the main text, fitted by one function, `fit_seeded()` in
 `analysis/SAXPCS_8id/xpcs_fit.py`, in both figure scripts.
 
@@ -86,7 +86,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── abs_xsec.py       shared: the ion-chamber calibration to absolute intensity (mm^-1)
 │   │   ├── reduce_babnigg202110.py, average_ranges.py, nexus_convert_babnigg202110.py,
 │   │   │   restore_dx_metadata_2021-3.py, make_qmap_babnigg202110.py,
-│   │   │   sweep_stuck_pixels_2021-3.py, run_ and stop_babnigg202110_correlations.sh,
+│   │   │   sweep_stuck_pixels_2021-3.py, run_babnigg202110_correlations.sh,
 │   │   │   run_empties_correlations_2021-3.sh
 │   │   │                     beamline-side code that produced data_2021-3/, never run by make (see below)
 │   │   ├── *_manifest.csv, nexus_manual.txt   records of the NeXus conversion
@@ -101,7 +101,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   ├── reference.bib
 │   ├── figures/          artwork that is not generated: Setup.pdf (Fig. 1),
 │   │                     FigureS1b_SDS_PAGE.png (Supplementary Fig. 1b), anl.png (letterhead logo);
-│   │                     the other three images are not used by the current documents
+│   │                     SDS-PAGE.png is the gel image that panel was prepared from
 │   ├── build/            main.pdf and si.pdf, tracked; aux files, ignored
 │   └── texmf/            vendored naturemag.bst and captdef, so the build needs no root install
 └── tools/
@@ -146,6 +146,12 @@ the SAXS, `nexus_read.py` the file readers, and `abs_xsec.py` the absolute
 scale. Every figure script imports `common/figure_style.py`, so all the figures
 share one style. Each script is a plain top-to-bottom program; run it from any
 directory, and it reads and writes next to itself.
+
+The scripts are written to be read with basic Python: ordinary loops and
+functions, no classes or decorators. Comments in the code are short; the
+reasons behind each analysis choice are collected below, under "How the
+figures are computed". Only the figures the manuscript uses are kept in the
+repository.
 
 ## How the figures are computed
 
@@ -294,6 +300,18 @@ if a midpoint matches more or fewer than one SAXS group. Figs. 3 and 4 are drawn
 5.0 in rather than 7.0 in, so that their two panels come out square
 (`DOUBLE_COL_NARROW` in `figure_style.py`); Fig. 5 is a single panel at the single-column width.
 
+**The enthalpy barrier** (`arrest_vs_temperature.py`; Supplementary Notes 6.1 to 6.3).
+Over the 0.75 K spanned, the rescaling exp[(T - T0)/T_s] and the rate of a
+thermally activated step, k = nu exp(dS/R) exp(-dH/RT) with nu and dS constant,
+have the same slope d ln(rate)/dT, so the enthalpy barrier is dH = R T^2/T_s,
+taken at the mean of the four temperatures, 301.5 K, with the uncertainty
+propagated from T_s. An Arrhenius analysis reports the same number as the
+activation energy E_a, which is why the script names these variables `EA`.
+With the transition-state prefactor k_B T/h the barrier is RT smaller; the
+script prints that value too. The same conversion is applied to the T_s of the
+low-Q intensity. In Fig. 5 the band for the transition enthalpy of one chain
+is purple, a hue none of the four temperatures uses.
+
 **The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 6.6,
 Supplementary Fig. 10). t_w counts from arrival at the target, but the
 0.1 °C/min ramp from 20 °C comes first. `ramp_time(T, T_s)` integrates
@@ -348,7 +366,7 @@ and `boost_corr`.
 | `analysis/SAXPCS_8id/restore_dx_metadata_2021-3.py` | the same pair; checks that every file carries its monitors |
 | `analysis/SAXPCS_8id/make_qmap_babnigg202110.py` | the same pair, the detector blemish map and the pySimpleMask source under `/home/beams*/8IDIUSER` |
 | `analysis/SAXPCS_8id/sweep_stuck_pixels_2021-3.py` | the NeXus tree |
-| `analysis/SAXPCS_8id/run_babnigg202110_correlations.sh`, `stop_babnigg202110_correlations.sh` | the NeXus tree; drive `boost_corr_bin` on a GPU host |
+| `analysis/SAXPCS_8id/run_babnigg202110_correlations.sh` | the NeXus tree; drives `boost_corr_bin` on a GPU host |
 | `analysis/SAXPCS_8id/run_empties_correlations_2021-3.sh` | the NeXus tree; the `boost_corr_bin` run of the six candidate backgrounds, copied verbatim from `correlation_run_empties/run.sh` there |
 | `analysis/SAXPCS_8id/reduce_babnigg202110.py` | `/gdata/s8id-dmdtn/2021-3/babnigg202110_nexus/reprocess_results`, the per-acquisition results `data_2021-3/` is averaged from. It averages through `average_ranges.py`, which uses `analysis/common/utils.py`. |
 | `analysis/SAXPCS_8id/average_ranges.py` | the same `reprocess_results`; `reduce_babnigg202110.py` points it there |

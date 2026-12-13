@@ -19,7 +19,7 @@ series_2021_3.py, temperature_series_2021-3.py and calibration_figure.py.
 
 import numpy as np
 
-# --- fixed beamline constants (from the experiment log / conversation notes) ---
+# --- fixed beamline constants (from the experiment log) ---
 DET_DIST_MM      = 7800.0    # sample-to-detector distance, 7.8 m
 PIXEL_MM         = 0.076     # detector pixel size, 76 um (same in x and y)
 SAMPLE_THICKNESS = 2.0       # sample thickness, mm

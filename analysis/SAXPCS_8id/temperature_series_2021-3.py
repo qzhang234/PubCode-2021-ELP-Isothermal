@@ -277,7 +277,7 @@ for h in ['H0407', 'H0404', 'H0413']:
     print(f'  {RUNS[h][0]} t_w {first["tw"]:.0f} s, f0 {first["f"][0]:.2f}: ' + ' '.join(ratio_text))
 
 print('\nstructure against arrest (absolute band intensity of the group I(Q), mm^-1,'
-      ' as Figure 3c draws it):')
+      ' as Figure 4b draws it):')
 for h, (run, sample, target) in RUNS.items():
     rows = series[h]
     arresting = []
@@ -345,7 +345,7 @@ for h in RUNS:
 
 # How far the empty cell stands above the 6 C references, and how far the
 # fitted groups stand above the subtracted background: the two ratios of
-# SI section 6.2.
+# Supplementary Note 3.3.
 print('\nempty cell against the 6 C reference it has to be subtracted from:')
 bg_all = COEF_BG * I_BG               # all of the empty cell, absolute
 for q_target in (0.0036, 0.0040, 0.0050):
@@ -378,7 +378,7 @@ for h, (run, sample, target) in RUNS.items():
 pointwise = np.concatenate(all_points)
 print(f'  all {len(all_means)} fitted groups: pointwise {pointwise.min():.0f}-{pointwise.max():.0f}x, '
       f'group means {min(all_means):.0f}-{max(all_means):.0f}x')
-print('  (SI section 6.2 quotes the group-mean range; the two differ because one is a '
+print('  (Supplementary Note 3.3 quotes the group-mean range; the two differ because one is a '
       'per-point\n   extremum and the other a per-group average)')
 
 
@@ -467,13 +467,9 @@ for h, (run, sample, target) in RUNS.items():
         if axq:
             label_panels(axq, dx=-14, start=3)   # no y tick labels to clear there
 
-        # (a) SAXS, from the lowest fitted Q bin outward; below it the points
-        # sit on the edge of the beamstop shadow (README).  The 6 C reference,
-        # the first 20 acquisitions of the ramp (~20 C) and every group at the target:
-        # circles where g2 was fitted, triangles where it was too noisy to fit
-        # (those appear in (a) only).  The key lists the triangles and the
-        # fitted groups drawn in (b) and (d)-(g); the profiles between them take
-        # their colour from the same t_w scale.
+        # (a) SAXS, from the lowest fitted Q bin outward (README): the 6 C reference,
+        # the ~20 C reference and every group at the target.  Circles: g2 was fitted;
+        # triangles: too noisy to fit, shown in (a) only.
         key = []
         q6, I6 = abs_iq(ref_file(h))
         m = (I6 > 0) & (q6 >= FIT_BAND[0])
@@ -541,13 +537,14 @@ for h, (run, sample, target) in RUNS.items():
             ax.axhline(1.0 + BETA, color='0.35', ls='--', lw=LW_DATA * 1.7, zorder=1)
             ax.set_xscale('log')
             ax.set_xlim(9e-6, 5.0)
-            ax.set_ylim(*G2_YLIM)
+            ax.set_ylim(G2_YLIM)
             ax.set_yticks([1.00, 1.05, 1.10, 1.15])
             ax.xaxis.set_major_locator(LogLocator(base=10.0, numticks=12))
             ax.xaxis.set_major_formatter(FuncFormatter(every_other_decade))
             ax.set_xlabel(r'Delay Time, $\Delta t$ (s)')
             add_minor_grid(ax)
-            ax.text(0.96, 0.95, rf'$Q = {rows[0]["q"][qi]:.5f}\ \AA^{{-1}}$', transform=ax.transAxes,
+            q_value = rows[0]['q'][qi]
+            ax.text(0.96, 0.95, rf'$Q = {q_value:.5f}\ \AA^{{-1}}$', transform=ax.transAxes,
                     ha='right', va='top')
         ax2.annotate(r'$1+\beta$', xy=(0.985, 1.0 + BETA),
                      xycoords=ax2.get_yaxis_transform(), xytext=(0, 4),

@@ -20,7 +20,7 @@ from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
 SINGLE_COL = 3.33     # 240 pt
 DOUBLE_COL = 7.00     # 504 pt
 DOUBLE_COL_NARROW = 5.00   # 360 pt: inside the 300-504 pt double-column range;
-                           # used only where two panels must come out square (Fig. 4)
+                           # used only where two panels must come out square (Figs. 3 and 4)
 MAX_DEPTH = 9.167     # 660 pt, including the caption
 
 # --- type ---

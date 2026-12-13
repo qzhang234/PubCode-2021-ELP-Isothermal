@@ -1,6 +1,6 @@
 """Does the collapse of Figure 3b survive the choices in the g2 fit?
 
-Prints the numbers SI sections 4.3 and 6.2 quote; draws nothing; takes about
+Prints the numbers Supplementary Notes 3.4 and 4.3 quote; draws nothing; takes about
 six minutes.  The collapse (one master curve through f at the lowest Q of every
 group of the four isothermal experiments) is redone with f from five versions
 of the fit:
@@ -113,7 +113,8 @@ def collapse(rows):
     f = np.array([r['f'][Q0] for r in rows])
     e = np.clip([r['f_err'][Q0] for r in rows], 0.01, None)
 
-    def residual(p):              # p = (T_s, ln X_c, n, A)
+    # called by least_squares with each trial parameter vector p = (T_s, ln X_c, n, A)
+    def residual(p):
         x = t * np.exp((T - T_REF) / p[0])
         return (p[3] / (1 + (x / np.exp(p[1])) ** p[2]) - f) / e
 
@@ -159,7 +160,7 @@ print(f'@@ beta_low: 1 - f at the end of the 28.50 C hold {1 - S["diff"][last]["
       f'{count_rising(S["diff"])} -> {count_rising(S["beta_low"])}'
       f' of {len(S["diff"])}')
 
-# SI section 4.3: the Q exponent of the released tau_fast, from the seeded general fits
+# Supplementary Note 4.3: the Q exponent of the released tau_fast, from the seeded general fits
 log_q = np.log(QV)
 slopes = []
 slope_f0 = []

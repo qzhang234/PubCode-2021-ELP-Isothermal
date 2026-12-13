@@ -117,7 +117,8 @@ for key in by_flux:
     d = data[key]
     line_keys += f'{key:>7}'
     line_monitor += f"{d['ic'] / low['ic']:7.2f}"
-    line_mean += f"{np.nanmean(d['saxs_1d']) / np.nanmean(low['saxs_1d']):7.2f}"
+    mean_ratio = np.nanmean(d['saxs_1d']) / np.nanmean(low['saxs_1d'])
+    line_mean += f'{mean_ratio:7.2f}'
     line_flux += f"{d['flux'] / MAIN_FLUX:7.1f}"
 print('\n' + line_keys)
 print(line_monitor)

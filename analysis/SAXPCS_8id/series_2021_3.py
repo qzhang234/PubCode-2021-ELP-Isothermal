@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'data_2021-3')
 TRACE = os.path.join(DATA, 'trace_2021-3.csv')
 BACKGROUND = os.path.join(DATA, 'Average_E0411_Empty_3_006C_att00_Rq0_00001_00050_results.hdf')
-BAND = (0.004, 0.008)                 # A^-1, the low-Q band of Figure 3c and of the trace
+BAND = (0.004, 0.008)                 # A^-1, the low-Q band of Figure 4 and of the trace
 BG_COEF = 0.80                        # fraction of the empty cell subtracted (README)
 # One hue and one marker shape per temperature, 28.00 to 28.75 C: blue, green,
 # orange, red (through figure_style.hsv_colors); circle, square, triangle, diamond.
