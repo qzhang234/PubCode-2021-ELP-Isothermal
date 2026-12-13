@@ -54,7 +54,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Notes 3 and 4: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Note 6.6 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, the enthalpy barrier and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Notes 6.4 and 6.9 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the two bands of slope of Fig. 3c and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, the enthalpy barrier and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 3.4 and 4.3); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
@@ -258,7 +258,7 @@ triangles. The script prints the RTD range of each ~20 C reference
 each isothermal experiment) and the number of groups at the target and fitted.
 
 **The temperature collapse and the SAXS on the same rescaled time axis**
-(`arrest_vs_temperature.py`; Supplementary Note 5.1). f at the lowest Q of all 34
+(`arrest_vs_temperature.py`; Supplementary Notes 5.1 and 5.2). f at the lowest Q of all 34
 groups is fitted with one master curve, f = A / [1 + (t~/t~_c)^n] with
 t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
 at 0.01. T0 = 28.00 °C is a convention: exp[(T - T0)/T_s] factorises, so T0
@@ -275,7 +275,7 @@ prints the same reading for thresholds of 0.3 to 0.7 and for four other Q
 bands.
 
 **The time to half arrest against temperature, and arrest against structure**
-(`arrest_vs_temperature.py`; Supplementary Note 5.2). Fig. 3c plots the three
+(`arrest_vs_temperature.py`; Supplementary Notes 6.5 and 5.3). Fig. 3c plots the three
 measured half-arrest times on a logarithmic axis against T. Both bands of
 slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
@@ -289,7 +289,7 @@ if a midpoint matches more or fewer than one SAXS group. Fig. 4 is drawn at
 5.0 in rather than 7.0 in, so that its two panels come out square
 (`DOUBLE_COL_NARROW` in `figure_style.py`).
 
-**The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 5.6,
+**The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 6.6,
 Supplementary Fig. 10). t_w counts from arrival at the target, but the
 0.1 °C/min ramp from 20 °C comes first. `ramp_time(T, T_s)` integrates
 exp[(T_RTD - T)/T_s] over the RTD readings of `trace_2021-3.csv` up to
