@@ -268,8 +268,9 @@ each isothermal experiment) and the number of groups at the target and fitted.
 (`arrest_vs_temperature.py`; Supplementary Notes 5.1 and 5.2). f at the lowest Q of all 34
 groups is fitted with one master curve, f = A / [1 + (t~/t~_c)^n] with
 t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
-at 0.01. T0 = 28.00 °C is a convention: exp[(T - T0)/T_s] factorises, so T0
-slides the curve along t~ and leaves T_s unchanged. The uncertainty of T_s is
+at 0.01. T0 = 28.00 °C is an arbitrarily chosen reference temperature:
+exp[(T - T0)/T_s] factorises, so T0 slides the curve along t~ and leaves T_s
+unchanged. The uncertainty of T_s is
 the standard deviation over 200 bootstrap resamples of whole groups (random
 seed 0). Each higher Q bin is collapsed on its own the same way. The low-Q
 intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over

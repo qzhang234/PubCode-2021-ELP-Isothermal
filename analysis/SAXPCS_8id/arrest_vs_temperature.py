@@ -41,7 +41,7 @@ QI = [0, 1, 2, 3, 4]                  # the five fitted Q bins, as in Figure 2
 Q0 = 0                                # the lowest: the largest length scale
 ERR_MAX = 0.016                       # noise limit, as in Figure 2
 CHI2_MAX = 10.0
-T_REF = 28.00                         # C, the convention T0
+T_REF = 28.00                         # C, reference temperature T0, chosen arbitrarily
 N_BOOT = 200                          # bootstrap resamples of whole groups
 F_ERR_FLOOR = 0.01                    # smallest weight-defining uncertainty on f
 
