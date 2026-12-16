@@ -2,7 +2,7 @@
 
 Writes, next to this script,
   Figure4_Arrest_vs_Temperature.pdf   Fig. 3: f against t_w and against the rescaled time t~
-  Figure5_Assembly_Leads_Arrest.pdf   Fig. 4: the low-Q intensity against t~, and f against it
+  Figure5_Shared_Temperature_Scaling.pdf   Fig. 4: the low-Q intensity against t~, and f against it
   Figure6_Enthalpy_Barrier.pdf        Fig. 5: the time to half arrest against T, with bands of slope
   FigureS11_Collapse_AllQ.pdf         SI Fig. S9: the collapse in the four higher Q bins
   FigureS13_Half_Arrest_Ramp.pdf      SI Fig. S10: Fig. 5 with the heating ramp counted
@@ -869,7 +869,7 @@ bx2.xaxis.set_minor_locator(FixedLocator([4, 6, 7, 8, 9]))
 bx2.xaxis.set_minor_formatter(NullFormatter())
 label_panels([bx1, bx2])
 key_rows(fig4, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])], y=0.005)
-save_fig(fig4, os.path.join(HERE, 'Figure5_Assembly_Leads_Arrest.pdf'))
+save_fig(fig4, os.path.join(HERE, 'Figure5_Shared_Temperature_Scaling.pdf'))
 
 # ---- Figure 5 ------------------------------------------------------------------
 # XPCS band: gray fill, solid outline.  SAXS band: dashed outline.  Transition

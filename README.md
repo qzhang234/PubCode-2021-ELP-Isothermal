@@ -35,7 +35,7 @@ directories on `TEXINPUTS`.
 | Fig. 1 | `manuscript/figures/Setup.pdf` | not generated: the approved illustrator schematic | -- |
 | Fig. 2 | `analysis/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf` | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | `data_2021-3/` |
 | Fig. 3 | `analysis/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf` | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | `data_2021-3/` |
-| Fig. 4 | `analysis/SAXPCS_8id/Figure5_Assembly_Leads_Arrest.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
+| Fig. 4 | `analysis/SAXPCS_8id/Figure5_Shared_Temperature_Scaling.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 | Fig. 5 | `analysis/SAXPCS_8id/Figure6_Enthalpy_Barrier.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 | Supplementary Fig. 1 | panel a typeset in `si.tex`; panel b `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
 | Supplementary Fig. 2 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |

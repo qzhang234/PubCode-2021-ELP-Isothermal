@@ -61,7 +61,7 @@ F_TSERIES := $(ANA)/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf \
              $(ANA)/SAXPCS_8id/FigureS10_Temperature_2875.pdf \
              $(ANA)/SAXPCS_8id/FigureS12_Fast_Mode.pdf
 F_ARREST  := $(ANA)/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf \
-             $(ANA)/SAXPCS_8id/Figure5_Assembly_Leads_Arrest.pdf \
+             $(ANA)/SAXPCS_8id/Figure5_Shared_Temperature_Scaling.pdf \
              $(ANA)/SAXPCS_8id/Figure6_Enthalpy_Barrier.pdf \
              $(ANA)/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf \
              $(ANA)/SAXPCS_8id/FigureS13_Half_Arrest_Ramp.pdf
