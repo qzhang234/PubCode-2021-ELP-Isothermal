@@ -268,7 +268,8 @@ each isothermal experiment) and the number of groups at the target and fitted.
 (`arrest_vs_temperature.py`; Supplementary Notes 5.1 and 5.2). f at the lowest Q of all 34
 groups is fitted with one master curve, f = A / [1 + (t~/t~_c)^n] with
 t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
-at 0.01. T0 = 28.00 °C is an arbitrarily chosen reference temperature:
+at 0.01. This form is a generalized Lorentzian: a Lorentzian with a free
+exponent n in place of 2 (Eq. 4 of the paper). T0 = 28.00 °C is an arbitrarily chosen reference temperature:
 exp[(T - T0)/T_s] factorises, so T0 slides the curve along t~ and leaves T_s
 unchanged. The uncertainty of T_s is
 the standard deviation over 200 bootstrap resamples of whole groups (random
@@ -277,7 +278,8 @@ intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
 every group at the target is used, fitted or not. The master curve of the
 low-Q intensity is Ibar_lowQ = I_inf / [1 + (t_I/t~)^m] (Eq. 5 of the paper):
-the form of the master curve of f, rising instead of falling, with plateau
+a generalized Lorentzian in 1/t~, i.e. the master curve of f with t~/t~_c
+replaced by t_I/t~, so that it rises instead of falling, with plateau
 I_inf, half-rise time t_I and steepness m. It is an empirical form with no
 model behind it. `fit_saxs` fits it to log Ibar_lowQ of all four isothermal
 experiments at once by unweighted least squares, with I_inf, t_I, m and T_s
@@ -308,9 +310,9 @@ slopes that would follow if the barrier were the transition enthalpy of one
 out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
 intensity of the same group, matched by the group midpoint; the script stops
 if a midpoint matches more or fewer than one SAXS group. The gray line of
-Fig. 4b is not fitted to that panel: it pairs the master curve of f with the
-master curve of the low-Q intensity at the same t~ (Eq. 6 of the paper), over
-the t~ of the fitted groups. Figs. 3 and 4 are drawn at
+Fig. 4b is not fitted to that panel and adds no parameter: it pairs the master
+curve of f (Fig. 3b) with the master curve of the low-Q intensity (Fig. 4a) at
+the same t~ (Eq. 6 of the paper), over the t~ of the fitted groups. Figs. 3 and 4 are drawn at
 5.0 in rather than 7.0 in, so that their two panels come out square
 (`DOUBLE_COL_NARROW` in `figure_style.py`); Fig. 5 is a single panel at the single-column width.
 
