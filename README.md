@@ -271,9 +271,10 @@ t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
 at 0.01. This form is a generalized Lorentzian: a Lorentzian with a free
 exponent n in place of 2 (Eq. 4 of the paper). T0 = 28.00 °C is an arbitrarily chosen reference temperature:
 exp[(T - T0)/T_s] factorises, so T0 slides the curve along t~ and leaves T_s
-unchanged. The uncertainty of T_s is
-the standard deviation over 200 bootstrap resamples of whole groups (random
-seed 0). Each higher Q bin is collapsed on its own the same way. The low-Q
+unchanged. The uncertainty of each of the four fitting parameters is its
+standard deviation over 200 bootstrap resamples of whole groups, with all four
+free in each resample (`bootstrap_fit`, random seed 0). Each higher Q bin is
+collapsed on its own the same way. The low-Q
 intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
 every group at the target is used, fitted or not. The master curve of the
@@ -287,9 +288,12 @@ T_s is not fitted to the low-Q intensity: it is held at the T_s of the collapse
 of f, so that the fit tests whether the temperature scaling of the arrest also
 describes the assembly. The script prints how many times smaller the sum of
 squared residuals is than when the same curve is fitted without rescaling (T_s
-held at 1e4 K, where t~ = t_w): 14 times. I_inf is an extrapolation, because
-the intensity only begins to level off, so nothing is concluded from I_inf or
-t_I. Fig. 4a draws the master curve (gray line) over the range of the data
+held at 1e4 K, where t~ = t_w): 14 times. `bootstrap_saxs` gives I_inf, t_I
+and m their uncertainties the same way, as standard deviations over 200
+bootstrap resamples of whole groups with T_s held (random seed 0). I_inf is an
+extrapolation, because the intensity only begins to level off, so I_inf and t_I
+are strongly correlated and nothing is concluded from them; the script prints
+their correlation over the resamples and the 16th to 84th percentile of t_I. Fig. 4a draws the master curve (gray line) over the range of the data
 only. The Q band is a choice, so the script repeats the fit, at the same T_s,
 for the mean intensity over 0.0031-0.0081 A^-1, the full width of the five
 fitted Q bins. A sample is half arrested when f at the lowest Q falls to 0.5,

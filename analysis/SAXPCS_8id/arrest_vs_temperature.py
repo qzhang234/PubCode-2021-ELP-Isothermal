@@ -175,21 +175,27 @@ def fit_bin(qi, ts_fixed=None, sel=None, ramp=False):
     return out.x, float(np.sum(out.fun ** 2)), len(out.fun)
 
 
-def bootstrap_ts(qi, rng, ramp=False):
-    """T_s of bin qi over N_BOOT resamples of its groups."""
+def bootstrap_fit(qi, rng, ramp=False):
+    """Parameters (A, ln t~_c, n, T_s) of the master curve of bin qi over N_BOOT
+    resamples of its groups: one row per resample."""
     n = int(np.sum(POOL_Q == QVALS[qi]))
-    values = np.zeros(N_BOOT)
+    values = np.zeros((N_BOOT, 4))
     for b in range(N_BOOT):
         sel = rng.integers(0, n, n)
-        values[b] = fit_bin(qi, sel=sel, ramp=ramp)[0][3]
+        values[b] = fit_bin(qi, sel=sel, ramp=ramp)[0]
     return values
 
 
-# Figure 3b: the lowest Q, every isothermal experiment
+# Figure 3b: the lowest Q, every isothermal experiment.  The uncertainty of each
+# parameter is its standard deviation over the bootstrap resamples.
 rng = np.random.default_rng(0)
 params, CHI_Q0, N_Q0 = fit_bin(Q0)
 AMP, LXC, NEXP, TS = params
-TS_UNC = float(np.std(bootstrap_ts(Q0, rng), ddof=1))
+boot_q0 = bootstrap_fit(Q0, rng)
+AMP_UNC = float(np.std(boot_q0[:, 0], ddof=1))
+XC_UNC = float(np.std(np.exp(boot_q0[:, 1]), ddof=1))    # s
+NEXP_UNC = float(np.std(boot_q0[:, 2], ddof=1))
+TS_UNC = float(np.std(boot_q0[:, 3], ddof=1))            # K
 CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[1]          # the same curve without rescaling
 
 # SI Fig. S9: each bin on its own, and each bin's t~_c at the T_s of Figure 3b
@@ -204,7 +210,7 @@ for qi in range(len(QI)):
     if qi == Q0:
         TS_BIN_ERR.append(TS_UNC)
     else:
-        TS_BIN_ERR.append(np.std(bootstrap_ts(qi, rng), ddof=1))
+        TS_BIN_ERR.append(np.std(bootstrap_fit(qi, rng)[:, 3], ddof=1))
     GAIN.append(np.sqrt(fit_bin(qi, ts_fixed=1e4)[1] / chi))
     XC_BIN.append(np.exp(fit_bin(qi, ts_fixed=TS)[0][1]))
     xc_resampled = []
@@ -219,7 +225,9 @@ XC_BIN_ERR = np.array(XC_BIN_ERR)
 
 print(f'\ncollapse at the lowest Q ({QVALS[Q0]:.5f} A^-1, {2 * np.pi / QVALS[Q0] / 10:.0f} nm), '
       f'all {len(RUNS)} holds ({N_Q0} groups):')
-print(f'   T_s = {TS:.3f} +/- {TS_UNC:.3f} K,  t~_c = {np.exp(LXC):.0f} s, n = {NEXP:.2f}, A = {AMP:.3f}')
+print(f'   T_s = {TS:.3f} +/- {TS_UNC:.3f} K,  t~_c = {np.exp(LXC):.0f} +/- {XC_UNC:.0f} s, '
+      f'n = {NEXP:.2f} +/- {NEXP_UNC:.2f}, A = {AMP:.3f} +/- {AMP_UNC:.3f} '
+      f'(bootstrap s.d. over groups, {N_BOOT} resamples, all four parameters free)')
 residual_scaled = np.sqrt(CHI_Q0 / (N_Q0 - 4))
 residual_flat = np.sqrt(CHI_FLAT / (N_Q0 - 3))
 print(f'   residual {residual_scaled:.1f} fit uncertainties, against '
@@ -287,16 +295,46 @@ def fit_saxs(curves, ts, ramp=False):
     return out.x, float(np.sum(out.fun ** 2))
 
 
+def bootstrap_saxs(rng, ts):
+    """Parameters (ln I_inf, ln t_I, m) of the master curve of the SAXS at the held
+    scaling temperature ts, over N_BOOT resamples of whole groups drawn with
+    replacement from all the isothermal experiments: one row per resample.  Each
+    resampled group enters as a one-point curve, so a group drawn twice counts twice."""
+    pool = []
+    for T, t, I in saxs.values():
+        for k in range(len(t)):
+            pool.append((T, t[k], I[k]))
+    values = np.zeros((N_BOOT, 3))
+    for b in range(N_BOOT):
+        sel = rng.integers(0, len(pool), len(pool))
+        curves = {}
+        for j in range(len(sel)):
+            T, t_one, I_one = pool[sel[j]]
+            curves[j] = (T, np.array([t_one]), np.array([I_one]))
+        values[b] = fit_saxs(curves, ts)[0]
+    return values
+
+
 # Figure 4a: the master curve of the SAXS at the T_s of Figure 3b
 SAXS_PAR, SAXS_RSS = fit_saxs(saxs, TS)
+# its own generator, so that the resamples of f above keep their random numbers
+boot_saxs = bootstrap_saxs(np.random.default_rng(0), TS)
+I_INF_UNC = float(np.std(np.exp(boot_saxs[:, 0]), ddof=1))     # mm^-1
+T_I_UNC = float(np.std(np.exp(boot_saxs[:, 1]), ddof=1))       # s
+M_UNC = float(np.std(boot_saxs[:, 2], ddof=1))
+T_I_LO, T_I_HI = np.percentile(np.exp(boot_saxs[:, 1]), [16, 84])
+PLATEAU_CORR = float(np.corrcoef(boot_saxs[:, 0], boot_saxs[:, 1])[0, 1])
 SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
 SAXS_RMS = np.sqrt(SAXS_RSS / (len(SAXS_LY) - 3))        # rms residual in ln I
 SAXS_RSS_FLAT = fit_saxs(saxs, 1e4)[1]                   # the same curve without rescaling
 I_INF = float(np.exp(SAXS_PAR[0]))                       # mm^-1, the plateau of the master curve
 print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all {len(SAXS_LY)} hold groups on t_w exp[(T-T0)/T_s] '
       f'at the T_s of Figure 3b, {TS:.3f} K (Figure 4a):')
-print(f'   master curve I_inf/[1 + (t_I/t~)^m]: I_inf = {I_INF:.1f} mm^-1, '
-      f't_I = {np.exp(SAXS_PAR[1]):.0f} s, m = {SAXS_PAR[2]:.2f}')
+print(f'   master curve I_inf/[1 + (t_I/t~)^m]: I_inf = {I_INF:.1f} +/- {I_INF_UNC:.1f} mm^-1, '
+      f't_I = {np.exp(SAXS_PAR[1]):.0f} +/- {T_I_UNC:.0f} s, m = {SAXS_PAR[2]:.2f} +/- {M_UNC:.2f} '
+      f'(bootstrap s.d. over groups, {N_BOOT} resamples, T_s held)')
+print(f'   t_I of the resamples: 16th to 84th percentile {T_I_LO:.0f}-{T_I_HI:.0f} s; '
+      f'correlation of ln I_inf with ln t_I {PLATEAU_CORR:.2f}')
 print(f'   the data scatter about it by {100 * (np.exp(SAXS_RMS) - 1):.0f}% (rms);  the sum of squared residuals is '
       f'{SAXS_RSS_FLAT / SAXS_RSS:.0f}x smaller than without rescaling')
 
@@ -549,7 +587,7 @@ print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA /
 rng_ramp = np.random.default_rng(0)
 params_ramp, CHI_RAMP, n_ramp = fit_bin(Q0, ramp=True)
 TS_RAMP = params_ramp[3]
-TS_RAMP_UNC = float(np.std(bootstrap_ts(Q0, rng_ramp, ramp=True), ddof=1))
+TS_RAMP_UNC = float(np.std(bootstrap_fit(Q0, rng_ramp, ramp=True)[:, 3], ddof=1))
 TS_BIN_RAMP = []
 TS_BIN_RAMP_ERR = []
 for qi in range(len(QI)):
@@ -557,7 +595,7 @@ for qi in range(len(QI)):
     if qi == Q0:
         TS_BIN_RAMP_ERR.append(TS_RAMP_UNC)
     else:
-        TS_BIN_RAMP_ERR.append(np.std(bootstrap_ts(qi, rng_ramp, ramp=True), ddof=1))
+        TS_BIN_RAMP_ERR.append(np.std(bootstrap_fit(qi, rng_ramp, ramp=True)[:, 3], ddof=1))
 TS_BIN_RAMP = np.array(TS_BIN_RAMP)
 TS_BIN_RAMP_ERR = np.array(TS_BIN_RAMP_ERR)
 EA_RAMP = R_GAS * T_MEAN**2 / TS_RAMP
