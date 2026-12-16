@@ -19,7 +19,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
 from scipy.integrate import trapezoid
 from scipy.optimize import least_squares
@@ -246,7 +245,8 @@ print(f'28.00 C reaches f = 0.5 on this curve at t_w = {t_half_2800:.0f} s; '
       f'its hold ran to {t_2800[-1]:.0f} s with f still {F_2800[-1, Q0]:.2f}')
 
 
-# --- the SAXS of the same groups, on the same rescaled time axis --------------------------
+# --- the SAXS of the same groups, on the rescaled time axis of Figure 3b -------
+# T_s is never fitted to the SAXS: it is held at a value from the collapse of f.
 def saxs_log_points(ts, curves, ramp=False):
     """log t~ and log I of every group in curves, t~ = t_w exp[(T - T0)/ts].
     With ramp, every waiting time also counts ramp_time at ts."""
@@ -266,98 +266,52 @@ def saxs_master(lx, p):
     return p[0] - np.log(1.0 + np.exp(-p[2] * (lx - p[1])))
 
 
-def saxs_resid(p, curves, ts_fixed, ramp):
-    """Residuals in ln I of the master curve of the SAXS; p = (ln I_inf, ln t_I, m[, T_s])."""
-    if ts_fixed is None:
-        ts = p[3]
-    else:
-        ts = ts_fixed
+def saxs_resid(p, curves, ts, ramp):
+    """Residuals in ln I of the master curve of the SAXS at the scaling temperature
+    ts; p = (ln I_inf, ln t_I, m)."""
     lx, ly = saxs_log_points(ts, curves, ramp)
     return saxs_master(lx, p) - ly
 
 
-def fit_saxs(curves, ts_fixed=None, ramp=False):
-    """Master-curve fit of the SAXS, T_s free or held fixed: (parameters, sum of
-    squared residuals in ln I).  Unweighted, over every group in curves."""
+def fit_saxs(curves, ts, ramp=False):
+    """Master-curve fit of the SAXS with the scaling temperature held at ts:
+    (parameters, sum of squared residuals in ln I).  Unweighted, over every group
+    in curves."""
     I_top = 0.0
     for T, t, I in curves.values():
         I_top = max(I_top, float(np.max(I)))
     p0 = [np.log(1.2 * I_top), np.log(1e4), 1.0]
     lo = [np.log(0.1 * I_top), 0.0, 0.2]
     hi = [np.log(100 * I_top), 25.0, 6.0]
-    if ts_fixed is None:
-        p0.append(0.25)
-        lo.append(0.05)
-        hi.append(3.0)
-    out = least_squares(saxs_resid, p0, bounds=(lo, hi), max_nfev=40000, args=(curves, ts_fixed, ramp))
+    out = least_squares(saxs_resid, p0, bounds=(lo, hi), max_nfev=40000, args=(curves, ts, ramp))
     return out.x, float(np.sum(out.fun ** 2))
 
 
-SAXS_PAR, SAXS_RSS = fit_saxs(saxs)
-TS_SAXS = float(SAXS_PAR[3])
-
-# Figure 4a: the master curve of the SAXS at the T_s of Figure 3b, the time axis of that panel
-SAXS_PAR_F, SAXS_RSS_F = fit_saxs(saxs, ts_fixed=TS)
+# Figure 4a: the master curve of the SAXS at the T_s of Figure 3b
+SAXS_PAR, SAXS_RSS = fit_saxs(saxs, TS)
 SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
-
-
-def bootstrap_ts_saxs(rng, ramp=False):
-    """T_s of the master curve of the SAXS over N_BOOT resamples of whole groups
-    drawn with replacement from all the isothermal experiments, as
-    bootstrap_ts() does for f.  Each resampled group enters as a one-point curve,
-    so a group drawn twice counts twice."""
-    pool = []
-    for T, t, I in saxs.values():
-        for k in range(len(t)):
-            pool.append((T, t[k], I[k]))
-    values = np.zeros(N_BOOT)
-    for b in range(N_BOOT):
-        sel = rng.integers(0, len(pool), len(pool))
-        curves = {}
-        for j in range(len(sel)):
-            T, t_one, I_one = pool[sel[j]]
-            curves[j] = (T, np.array([t_one]), np.array([I_one]))
-        values[b] = fit_saxs(curves, ramp=ramp)[0][3]
-    return values
-
-
-# its own generator, so that the resamples of f above keep their random numbers
-TS_SAXS_UNC = float(np.std(bootstrap_ts_saxs(np.random.default_rng(0)), ddof=1))
-SAXS_RMS = np.sqrt(SAXS_RSS / (len(SAXS_LY) - 4))        # rms residual in ln I
-SAXS_RSS_FLAT = fit_saxs(saxs, ts_fixed=1e4)[1]            # the same curve without rescaling
-print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all {len(SAXS_LY)} hold groups on t_w exp[(T-T0)/T_s]:')
-print(f'   master curve I_inf/[1 + (t_I/t~)^m] with T_s free: T_s = {TS_SAXS:.3f} +/- {TS_SAXS_UNC:.3f} K '
-      f'(bootstrap over groups, {N_BOOT} resamples); I_inf = {np.exp(SAXS_PAR[0]):.1f} mm^-1, '
+SAXS_RMS = np.sqrt(SAXS_RSS / (len(SAXS_LY) - 3))        # rms residual in ln I
+SAXS_RSS_FLAT = fit_saxs(saxs, 1e4)[1]                   # the same curve without rescaling
+I_INF = float(np.exp(SAXS_PAR[0]))                       # mm^-1, the plateau of the master curve
+print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all {len(SAXS_LY)} hold groups on t_w exp[(T-T0)/T_s] '
+      f'at the T_s of Figure 3b, {TS:.3f} K (Figure 4a):')
+print(f'   master curve I_inf/[1 + (t_I/t~)^m]: I_inf = {I_INF:.1f} mm^-1, '
       f't_I = {np.exp(SAXS_PAR[1]):.0f} s, m = {SAXS_PAR[2]:.2f}')
-print(f'   the data scatter about it by {100 * (np.exp(SAXS_RMS) - 1):.0f}% (rms);  the sum of squared residuals at the '
-      f'f value {TS:.3f} K is {SAXS_RSS_F / SAXS_RSS:.2f}x the minimum and '
-      f'{SAXS_RSS_FLAT / SAXS_RSS_F:.0f}x smaller than without rescaling')
-print(f'   at the f value {TS:.3f} K (Figure 4a): I_inf = {np.exp(SAXS_PAR_F[0]):.1f} mm^-1, '
-      f't_I = {np.exp(SAXS_PAR_F[1]):.0f} s, m = {SAXS_PAR_F[2]:.2f}')
-
-# The form of the master curve is empirical.  A cubic in ln I against ln t~ in its
-# place, with T_s on a grid of 0.005 K, gives the same T_s.
-TS_GRID = np.linspace(0.10, 1.50, 281)
-rss_cubic = np.zeros(len(TS_GRID))
-for k in range(len(TS_GRID)):
-    lx, ly = saxs_log_points(TS_GRID[k], saxs)
-    rss_cubic[k] = np.sum((ly - np.polyval(np.polyfit(lx, ly, 3), lx)) ** 2)
-TS_SAXS_CUBIC = TS_GRID[np.argmin(rss_cubic)]
-print(f'   a cubic in ln I against ln t~ in place of the master curve: T_s = {TS_SAXS_CUBIC:.3f} K')
+print(f'   the data scatter about it by {100 * (np.exp(SAXS_RMS) - 1):.0f}% (rms);  the sum of squared residuals is '
+      f'{SAXS_RSS_FLAT / SAXS_RSS:.0f}x smaller than without rescaling')
 
 # Figure 4b: the master curves of f and of the SAXS, paired at the same t~, give f against
 # the low-Q intensity with no further parameter.  Where that line passes f = 0.5:
 T_HALF_CURVES = np.exp(LXC) * (AMP / 0.5 - 1) ** (1 / NEXP)
-I_HALF_CURVES = float(np.exp(saxs_master(np.log(T_HALF_CURVES), SAXS_PAR_F)))
+I_HALF_CURVES = float(np.exp(saxs_master(np.log(T_HALF_CURVES), SAXS_PAR)))
 print(f'   the two master curves paired at the same t~ pass f = 0.5 at {I_HALF_CURVES:.1f} mm^-1')
 # That line exists only below the plateau I_inf of the SAXS master curve.  Groups above it:
-I_INF_F = float(np.exp(SAXS_PAR_F[0]))
 for run, (T, t, I) in saxs.items():
     for k in range(len(t)):
-        if I[k] > I_INF_F:
+        if I[k] > I_INF:
             lx_one = np.log(t[k] * np.exp((T - T_REF) / TS))
-            print(f'   {T:.2f} C at t_w {t[k]:.0f} s: {I[k]:.1f} mm^-1 is above I_inf = {I_INF_F:.1f} mm^-1 '
-                  f'and {I[k] / np.exp(saxs_master(lx_one, SAXS_PAR_F)):.2f}x the master curve at its t~')
+            print(f'   {T:.2f} C at t_w {t[k]:.0f} s: {I[k]:.1f} mm^-1 is above I_inf = {I_INF:.1f} mm^-1 '
+                  f'and {I[k] / np.exp(saxs_master(lx_one, SAXS_PAR)):.2f}x the master curve at its t~')
 
 
 def crossing(f0, t, threshold):
@@ -400,20 +354,20 @@ for threshold in (0.3, 0.4, 0.5, 0.6, 0.7):
         cells.append(f'{T:.2f} C {I_cross:.1f} mm^-1, then {I_s[-1] / I_cross:.2f}x')
     print(f'   f0 = {threshold:.1f}: ' + '; '.join(cells))
 
-# BAND spans the length scales of the five fitted bins; other bands superpose at the same T_s.
-print('\nthe band: T_s that superposes the SAXS on its own, other Q bands')
-for q_lo, q_hi in [(0.0031, 0.0081), (0.005, 0.010), (0.008, 0.016), (0.012, 0.030)]:
-    other = {}
-    for run, (T, t_s, I_s) in saxs.items():
-        values = []
-        for fp in hold_files[run]:
-            q, I = abs_iq(fp)
-            values.append(float(np.mean(I[(q >= q_lo) & (q < q_hi)])))
-        other[run] = (T, t_s, np.array(values))
-    par_other, rss_other = fit_saxs(other)
-    rss_other_flat = fit_saxs(other, ts_fixed=1e4)[1]
-    print(f'   {q_lo:.4f}-{q_hi:.4f} A^-1: T_s {par_other[3]:.3f} K, scatter '
-          f'{rss_other_flat / rss_other:.0f}x smaller than without rescaling')
+# BAND is a choice.  The intensity over the full width of the five fitted Q bins
+# collapses at the T_s of Figure 3b as well.
+BAND_WIDE = (0.0031, 0.0081)          # A^-1
+wide = {}
+for run, (T, t_s, I_s) in saxs.items():
+    values = []
+    for fp in hold_files[run]:
+        q, I = abs_iq(fp)
+        values.append(float(np.mean(I[(q >= BAND_WIDE[0]) & (q < BAND_WIDE[1])])))
+    wide[run] = (T, t_s, np.array(values))
+rss_wide = fit_saxs(wide, TS)[1]
+rss_wide_flat = fit_saxs(wide, 1e4)[1]
+print(f'\nthe band: the mean intensity over {BAND_WIDE[0]}-{BAND_WIDE[1]} A^-1 at the T_s of Figure 3b: '
+      f'sum of squared residuals {rss_wide_flat / rss_wide:.0f}x smaller than without rescaling')
 
 
 # --- enthalpy barrier and bond number -----------------------------------------
@@ -552,8 +506,8 @@ print(f'   Luan 1991: 0.5 M NaCl raises the enthalpy {3.01 / 2.76:.3f}-fold (2.7
 
 
 # --- the time to half arrest against temperature (Figure 5) -------------------
-# Three bands of slope through one common point, so that only slopes are compared:
-# XPCS (the five Q bins), SAXS (the low-Q intensity) and the transition enthalpy
+# Two bands of slope through one common point, so that only slopes are compared:
+# the enthalpy barrier (the T_s of the five Q bins) and the transition enthalpy
 # of one chain, converted with T_s = R T^2 / dH (README).
 HALF_T = np.array(sorted(HALF))                                  # C
 HALF_TIME = np.array([HALF[T][0] for T in HALF_T])               # s
@@ -562,8 +516,6 @@ TIME_COMMON = float(np.exp(np.mean(np.log(HALF_TIME))))
 TS_THREE = -1.0 / np.polyfit(HALF_T, np.log(HALF_TIME), 1)[0]   # K, from the three times alone
 TS_BAND_LO = float(np.min(TS_BIN - TS_BIN_ERR))
 TS_BAND_HI = float(np.max(TS_BIN + TS_BIN_ERR))
-TS_SAXS_LO = TS_SAXS - TS_SAXS_UNC
-TS_SAXS_HI = TS_SAXS + TS_SAXS_UNC
 TS_HEAT_LO = R_GAS * T_MEAN**2 / DH_CHAIN_HI
 TS_HEAT_HI = R_GAS * T_MEAN**2 / DH_CHAIN_LO
 
@@ -574,20 +526,9 @@ def half_arrest_line(T_c, ts, time_common):
     return time_common * np.exp(-(T_c - T_COMMON) / ts)
 
 
-print(f'\nFigure 5: the three half-arrest times, all bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
-print(f'   XPCS, the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = enthalpy barrier '
+print(f'\nFigure 5: the three half-arrest times, both bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
+print(f'   the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = enthalpy barrier '
       f'{R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6:.2f} MJ/mol')
-EA_SAXS = R_GAS * T_MEAN**2 / TS_SAXS
-print(f'   SAXS, the low-Q intensity on its own: T_s {TS_SAXS:.3f} +/- {TS_SAXS_UNC:.3f} K = enthalpy barrier '
-      f'{EA_SAXS / 1e6:.2f} +/- {EA_SAXS * TS_SAXS_UNC / TS_SAXS / 1e6:.2f} MJ/mol '
-      f'({EA_SAXS / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain); '
-      f'band T_s {TS_SAXS_LO:.3f}-{TS_SAXS_HI:.3f} K = '
-      f'{R_GAS * T_MEAN**2 / TS_SAXS_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_SAXS_LO / 1e6:.2f} MJ/mol')
-for k in (0, len(HALF_T) - 1):
-    lo = TIME_COMMON * np.exp(-(HALF_T[k] - T_COMMON) / TS_SAXS_LO)
-    hi = TIME_COMMON * np.exp(-(HALF_T[k] - T_COMMON) / TS_SAXS_HI)
-    print(f'   at {HALF_T[k]:.2f} C the SAXS band spans {min(lo, hi):.0f}-{max(lo, hi):.0f} s; '
-          f'measured {HALF_TIME[k]:.0f} s')
 print(f'   transition enthalpy of one chain {DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol = '
       f'T_s {TS_HEAT_LO:.2f}-{TS_HEAT_HI:.2f} K; '
       f'over 0.5 K it would change the time {np.exp(0.5 / TS_HEAT_HI):.2f}-{np.exp(0.5 / TS_HEAT_LO):.2f}x, '
@@ -647,20 +588,14 @@ for k in range(len(QI)):
     print(f'   Q = {QVALS[k]:.5f} A^-1: T_s = {TS_BIN_RAMP[k]:.3f} +/- {TS_BIN_RAMP_ERR[k]:.3f} K '
           f'(without: {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f})')
 
-par_saxs_ramp, rss_saxs_ramp = fit_saxs(saxs, ramp=True)
-rss_saxs_ramp_f = fit_saxs(saxs, ts_fixed=TS_RAMP, ramp=True)[1]
-TS_SAXS_RAMP = float(par_saxs_ramp[3])
-TS_SAXS_RAMP_UNC = float(np.std(bootstrap_ts_saxs(np.random.default_rng(0), ramp=True), ddof=1))
-EA_SAXS_RAMP = R_GAS * T_MEAN**2 / TS_SAXS_RAMP
-print(f'   SAXS band intensity with the ramp included: superposes on its own at {TS_SAXS_RAMP:.3f} +/- '
-      f'{TS_SAXS_RAMP_UNC:.3f} K (without: {TS_SAXS:.3f} +/- {TS_SAXS_UNC:.3f} K) = enthalpy barrier '
-      f'{EA_SAXS_RAMP / 1e6:.2f} +/- {EA_SAXS_RAMP * TS_SAXS_RAMP_UNC / TS_SAXS_RAMP / 1e6:.2f} MJ/mol '
-      f'({EA_SAXS_RAMP / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain); scatter at the f value {TS_RAMP:.3f} K is '
-      f'{rss_saxs_ramp_f / rss_saxs_ramp:.2f}x the minimum, and the minimum is '
-      f'{rss_saxs_ramp / SAXS_RSS:.2f}x that without the ramp')
+# The SAXS with the ramp counted in its waiting times as well, at the T_s refitted above
+rss_saxs_ramp = fit_saxs(saxs, TS_RAMP, ramp=True)[1]
+print(f'   SAXS band intensity with the ramp included, at {TS_RAMP:.3f} K: sum of squared residuals '
+      f'{SAXS_RSS_FLAT / rss_saxs_ramp:.0f}x smaller than without rescaling and '
+      f'{rss_saxs_ramp / SAXS_RSS:.2f}x that without the ramp at {TS:.3f} K')
 
-# The half-arrest times with the ramp included, and for each technique one band
-# of slopes that holds both readings, with and without the ramp.
+# The half-arrest times with the ramp included, and one band of slopes that
+# holds both readings of the five Q bins, with and without the ramp.
 HALF_ADDED = np.array([ramp_time(T, TS_RAMP) for T in HALF_T])
 HALF_TIME_RAMP = HALF_TIME + HALF_ADDED
 TS_THREE_RAMP = -1.0 / np.polyfit(HALF_T, np.log(HALF_TIME_RAMP), 1)[0]
@@ -668,8 +603,6 @@ TS_BOTH_LO = float(min(TS_BAND_LO, np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR)))
 TS_BOTH_HI = float(max(TS_BAND_HI, np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR)))
 EA_BOTH_LO = R_GAS * T_MEAN**2 / TS_BOTH_HI
 EA_BOTH_HI = R_GAS * T_MEAN**2 / TS_BOTH_LO
-TS_SAXS_BOTH_LO = float(min(TS_SAXS_LO, TS_SAXS_RAMP - TS_SAXS_RAMP_UNC))
-TS_SAXS_BOTH_HI = float(max(TS_SAXS_HI, TS_SAXS_RAMP + TS_SAXS_RAMP_UNC))
 TIME_COMMON_BOTH = float(np.exp(np.mean(np.log(np.concatenate([HALF_TIME, HALF_TIME_RAMP])))))
 cells = []
 for k in range(len(HALF_T)):
@@ -682,11 +615,9 @@ print(f'   {HALF_TIME_RAMP[0] / HALF_TIME_RAMP[-1]:.1f}-fold over 0.5 K (without
       f'off the line through the outer two')
 print(f'   the five Q bins with the ramp included: T_s {np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR):.3f}-'
       f'{np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR):.3f} K')
-print(f'   SI Fig. S10: XPCS band for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = enthalpy barrier '
-      f'{EA_BOTH_LO / 1e6:.2f}-{EA_BOTH_HI / 1e6:.2f} MJ/mol; SAXS band for both readings, T_s '
-      f'{TS_SAXS_BOTH_LO:.3f}-{TS_SAXS_BOTH_HI:.3f} K = '
-      f'{R_GAS * T_MEAN**2 / TS_SAXS_BOTH_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_SAXS_BOTH_LO / 1e6:.2f} MJ/mol; '
-      f'all bands through ({T_COMMON:.2f} C, {TIME_COMMON_BOTH:.0f} s)')
+print(f'   SI Fig. S10: band of the five Q bins for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = '
+      f'enthalpy barrier {EA_BOTH_LO / 1e6:.2f}-{EA_BOTH_HI / 1e6:.2f} MJ/mol; '
+      f'both bands through ({T_COMMON:.2f} C, {TIME_COMMON_BOTH:.0f} s)')
 
 # --- the low-Q intensity of each fitted group (Figure 4b) ---------------------
 # f and the intensity of a group are paired by the group midpoint.  No rescaling
@@ -833,7 +764,7 @@ for run, (T, t, I) in saxs.items():
         t_half, I_half = HALF[T]
         half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
 lx_curve = np.linspace(SAXS_LX.min(), SAXS_LX.max(), 300)      # the master curve, drawn only where there are data
-bx1.plot(np.exp(lx_curve), np.exp(saxs_master(lx_curve, SAXS_PAR_F)), color='0.35', lw=LW_DATA, zorder=2)
+bx1.plot(np.exp(lx_curve), np.exp(saxs_master(lx_curve, SAXS_PAR)), color='0.35', lw=LW_DATA, zorder=2)
 bx1.set_xscale('log')
 bx1.set_yscale('log')
 bx1.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
@@ -849,7 +780,7 @@ for run, (T, t, F, E) in series.items():
     lx_fitted.append(np.log(t * np.exp((T - T_REF) / TS)))
 lx_fitted = np.concatenate(lx_fitted)
 lx_pair = np.linspace(lx_fitted.min(), lx_fitted.max(), 300)
-bx2.plot(np.exp(saxs_master(lx_pair, SAXS_PAR_F)), master(np.exp(lx_pair), AMP, LXC, NEXP),
+bx2.plot(np.exp(saxs_master(lx_pair, SAXS_PAR)), master(np.exp(lx_pair), AMP, LXC, NEXP),
          color='0.35', lw=LW_DATA, zorder=2)
 for run, (T, t, F, E) in series.items():
     bx2.errorbar(I_OF_FIT[run], F[:, Q0], yerr=E[:, Q0], fmt=MARK[run], color=COLORS[run],
@@ -872,30 +803,29 @@ key_rows(fig4, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])]
 save_fig(fig4, os.path.join(HERE, 'Figure5_Shared_Temperature_Scaling.pdf'))
 
 # ---- Figure 5 ------------------------------------------------------------------
-# XPCS band: gray fill, solid outline.  SAXS band: dashed outline.  Transition
-# enthalpy of one chain: purple, a hue none of the four temperatures uses.
+# Enthalpy barrier: gray band.  Transition enthalpy of one chain: purple, a hue
+# none of the four temperatures uses.
 T_LINE = np.linspace(28.1, 28.9, 50)
 HEAT_COLOR = hsv_colors([0.78])[0]
-XPCS_FILL = (0.35, 0.35, 0.35, 0.4)
+BARRIER_COLOR = '0.2'
+BARRIER_FILL = (0.35, 0.35, 0.35, 0.4)
+T_TIP_BARRIER = 28.37
 T_TIP_HEAT = 28.20
 
 
-def slope_bands(ax, xpcs, saxs_band, time_common):
-    """The three bands of slope through (T_COMMON, time_common): xpcs and
-    saxs_band are (lowest T_s, highest T_s) of each technique."""
+def slope_bands(ax, barrier, time_common):
+    """The two bands of slope through (T_COMMON, time_common): barrier is the
+    (lowest T_s, highest T_s) of the five Q bins."""
     ax.fill_between(T_LINE, half_arrest_line(T_LINE, TS_HEAT_LO, time_common),
                     half_arrest_line(T_LINE, TS_HEAT_HI, time_common),
                     color=HEAT_COLOR, alpha=0.3, lw=0, zorder=1)
     for ts in (TS_HEAT_LO, TS_HEAT_HI):
         ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color=HEAT_COLOR, lw=LW_THIN, zorder=1)
-    ax.fill_between(T_LINE, half_arrest_line(T_LINE, xpcs[0], time_common),
-                    half_arrest_line(T_LINE, xpcs[1], time_common),
-                    color=XPCS_FILL, lw=0, zorder=2)
-    for ts in xpcs:
-        ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color='0.2', lw=LW_THIN, zorder=3)
-    for ts in saxs_band:
-        ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color='k', lw=LW_DATA, ls=(0, (3, 2)),
-                zorder=3)
+    ax.fill_between(T_LINE, half_arrest_line(T_LINE, barrier[0], time_common),
+                    half_arrest_line(T_LINE, barrier[1], time_common),
+                    color=BARRIER_FILL, lw=0, zorder=2)
+    for ts in barrier:
+        ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color=BARRIER_COLOR, lw=LW_THIN, zorder=3)
 
 
 def half_arrest_axes(ax, ylim):
@@ -912,20 +842,18 @@ def half_arrest_axes(ax, ylim):
     ax.xaxis.set_minor_formatter(NullFormatter())
 
 
-def barrier_key(ax, xpcs, saxs_band):
-    """Key to the two bands of the enthalpy barrier, with the range of each in MJ/mol."""
+def barrier_label(ax, barrier, time_common, xytext):
+    """Label of the band for the enthalpy barrier, pointing at its middle, with
+    its range in MJ/mol."""
     # dH = R T^2 / T_s in MJ/mol; the largest T_s gives the smallest barrier
-    xpcs_lo = R_GAS * T_MEAN**2 / xpcs[1] / 1e6
-    xpcs_hi = R_GAS * T_MEAN**2 / xpcs[0] / 1e6
-    saxs_lo = R_GAS * T_MEAN**2 / saxs_band[1] / 1e6
-    saxs_hi = R_GAS * T_MEAN**2 / saxs_band[0] / 1e6
-    handles = [Patch(facecolor=XPCS_FILL, edgecolor='0.2', lw=LW_THIN,
-                     label=f'XPCS, {xpcs_lo:.1f}–{xpcs_hi:.1f} MJ/mol'),
-               Patch(facecolor='none', edgecolor='k', lw=LW_DATA, ls=(0, (3, 2)),
-                     label=f'SAXS, {saxs_lo:.1f}–{saxs_hi:.1f} MJ/mol')]
-    key = ax.legend(handles=handles, title='Enthalpy barrier', loc='upper right', frameon=False,
-                    handlelength=1.8, handleheight=0.9, borderaxespad=0.4, labelspacing=0.35)
-    key._legend_box.align = 'left'
+    dh_lo = R_GAS * T_MEAN**2 / barrier[1] / 1e6
+    dh_hi = R_GAS * T_MEAN**2 / barrier[0] / 1e6
+    tip = np.sqrt(half_arrest_line(T_TIP_BARRIER, barrier[0], time_common)
+                  * half_arrest_line(T_TIP_BARRIER, barrier[1], time_common))
+    ax.annotate(f'Enthalpy barrier\n{dh_lo:.1f}–{dh_hi:.1f} MJ/mol',
+                xy=(T_TIP_BARRIER, tip), xytext=xytext, ha='left', va='bottom', color=BARRIER_COLOR,
+                arrowprops=dict(arrowstyle='-|>', color=BARRIER_COLOR, lw=LW_THIN, mutation_scale=6,
+                                shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
 
 
 def heat_label(ax, time_common, xytext):
@@ -940,11 +868,11 @@ def heat_label(ax, time_common, xytext):
 
 fig_b = plt.figure(figsize=(SINGLE_COL, 2.7))
 ax3 = fig_b.add_axes([0.165, 0.155, 0.805, 0.82])
-slope_bands(ax3, (TS_BAND_LO, TS_BAND_HI), (TS_SAXS_LO, TS_SAXS_HI), TIME_COMMON)
+slope_bands(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON)
 for T in HALF_T:
     half_star(ax3, T, HALF[T][0], run_of(T))
 half_arrest_axes(ax3, (3e2, 3e4))
-barrier_key(ax3, (TS_BAND_LO, TS_BAND_HI), (TS_SAXS_LO, TS_SAXS_HI))
+barrier_label(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON, (28.45, 8e3))
 heat_label(ax3, TIME_COMMON, (28.13, 4.2e2))
 save_fig(fig_b, os.path.join(HERE, 'Figure6_Enthalpy_Barrier.pdf'))
 
@@ -1011,7 +939,7 @@ save_fig(fig2, os.path.join(HERE, 'FigureS11_Collapse_AllQ.pdf'))
 # the same times with the ramp included.
 fig5 = plt.figure(figsize=(SINGLE_COL, 3.1))
 cx = fig5.add_axes([0.165, 0.27, 0.805, 0.705])
-slope_bands(cx, (TS_BOTH_LO, TS_BOTH_HI), (TS_SAXS_BOTH_LO, TS_SAXS_BOTH_HI), TIME_COMMON_BOTH)
+slope_bands(cx, (TS_BOTH_LO, TS_BOTH_HI), TIME_COMMON_BOTH)
 DOT_MS = 2.5
 for k in range(len(HALF_T)):
     run = run_of(HALF_T[k])
@@ -1019,7 +947,7 @@ for k in range(len(HALF_T)):
     cx.plot(HALF_T[k], HALF_TIME_RAMP[k], 'o', color=COLORS[run], ms=DOT_MS, zorder=6)
     half_star(cx, HALF_T[k], HALF_TIME[k], run)
 half_arrest_axes(cx, (5e2, 1.2e4))
-barrier_key(cx, (TS_BOTH_LO, TS_BOTH_HI), (TS_SAXS_BOTH_LO, TS_SAXS_BOTH_HI))
+barrier_label(cx, (TS_BOTH_LO, TS_BOTH_HI), TIME_COMMON_BOTH, (28.47, 5.2e3))
 heat_label(cx, TIME_COMMON_BOTH, (28.13, 6.2e2))
 star_from_arrival = Line2D([], [], ls='none', marker='*', color='k', mfc='none', mew=STAR_MEW, ms=STAR_MS,
                            label='from arrival at the target')
