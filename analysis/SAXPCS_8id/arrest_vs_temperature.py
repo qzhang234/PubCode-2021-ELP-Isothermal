@@ -260,27 +260,50 @@ def saxs_log_points(ts, curves, ramp=False):
     return np.concatenate(lx_parts), np.concatenate(ly_parts)
 
 
-def saxs_rss(ts, curves, ramp=False):
-    """Scatter of log I about its master curve, one cubic in log t~, over the
-    curves of every isothermal experiment."""
+def saxs_master(lx, p):
+    """ln I of the master curve of the SAXS at ln t~ = lx: I = I_inf / [1 + (t_I/t~)^m],
+    the form of the master curve of f, rising; p = (ln I_inf, ln t_I, m)."""
+    return p[0] - np.log(1.0 + np.exp(-p[2] * (lx - p[1])))
+
+
+def saxs_resid(p, curves, ts_fixed, ramp):
+    """Residuals in ln I of the master curve of the SAXS; p = (ln I_inf, ln t_I, m[, T_s])."""
+    if ts_fixed is None:
+        ts = p[3]
+    else:
+        ts = ts_fixed
     lx, ly = saxs_log_points(ts, curves, ramp)
-    return float(np.sum((ly - np.polyval(np.polyfit(lx, ly, 3), lx)) ** 2))
+    return saxs_master(lx, p) - ly
 
 
-TS_GRID = np.linspace(0.10, 1.50, 281)
-rss = np.zeros(len(TS_GRID))
-for k in range(len(TS_GRID)):
-    rss[k] = saxs_rss(TS_GRID[k], saxs)
-TS_SAXS = float(TS_GRID[np.argmin(rss)])
+def fit_saxs(curves, ts_fixed=None, ramp=False):
+    """Master-curve fit of the SAXS, T_s free or held fixed: (parameters, sum of
+    squared residuals in ln I).  Unweighted, over every group in curves."""
+    I_top = 0.0
+    for T, t, I in curves.values():
+        I_top = max(I_top, float(np.max(I)))
+    p0 = [np.log(1.2 * I_top), np.log(1e4), 1.0]
+    lo = [np.log(0.1 * I_top), 0.0, 0.2]
+    hi = [np.log(100 * I_top), 25.0, 6.0]
+    if ts_fixed is None:
+        p0.append(0.25)
+        lo.append(0.05)
+        hi.append(3.0)
+    out = least_squares(saxs_resid, p0, bounds=(lo, hi), max_nfev=40000, args=(curves, ts_fixed, ramp))
+    return out.x, float(np.sum(out.fun ** 2))
+
+
+SAXS_PAR, SAXS_RSS = fit_saxs(saxs)
+TS_SAXS = float(SAXS_PAR[3])
 
 # Figure 4a: the master curve of the SAXS at the T_s of Figure 3b, the time axis of that panel
+SAXS_PAR_F, SAXS_RSS_F = fit_saxs(saxs, ts_fixed=TS)
 SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
-SAXS_CUBIC = np.polyfit(SAXS_LX, SAXS_LY, 3)
 
 
 def bootstrap_ts_saxs(rng, ramp=False):
-    """T_s that superposes the SAXS on its own, over N_BOOT resamples of whole
-    groups drawn with replacement from all the isothermal experiments, as
+    """T_s of the master curve of the SAXS over N_BOOT resamples of whole groups
+    drawn with replacement from all the isothermal experiments, as
     bootstrap_ts() does for f.  Each resampled group enters as a one-point curve,
     so a group drawn twice counts twice."""
     pool = []
@@ -294,20 +317,47 @@ def bootstrap_ts_saxs(rng, ramp=False):
         for j in range(len(sel)):
             T, t_one, I_one = pool[sel[j]]
             curves[j] = (T, np.array([t_one]), np.array([I_one]))
-        rss_b = np.zeros(len(TS_GRID))
-        for k in range(len(TS_GRID)):
-            rss_b[k] = saxs_rss(TS_GRID[k], curves, ramp=ramp)
-        values[b] = TS_GRID[np.argmin(rss_b)]
+        values[b] = fit_saxs(curves, ramp=ramp)[0][3]
     return values
 
 
 # its own generator, so that the resamples of f above keep their random numbers
 TS_SAXS_UNC = float(np.std(bootstrap_ts_saxs(np.random.default_rng(0)), ddof=1))
-print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all hold groups on t_w exp[(T-T0)/T_s]:')
-print(f'   bootstrap over groups ({N_BOOT} resamples): T_s = {TS_SAXS:.3f} +/- {TS_SAXS_UNC:.3f} K')
-print(f'   the T_s that superposes it on its own: {TS_SAXS:.3f} K (grid step 0.005 K);  scatter about one curve at the '
-      f'f value {TS:.3f} K is {saxs_rss(TS, saxs) / rss.min():.2f}x the minimum and '
-      f'{saxs_rss(1e4, saxs) / saxs_rss(TS, saxs):.0f}x smaller than without rescaling')
+SAXS_RMS = np.sqrt(SAXS_RSS / (len(SAXS_LY) - 4))        # rms residual in ln I
+SAXS_RSS_FLAT = fit_saxs(saxs, ts_fixed=1e4)[1]            # the same curve without rescaling
+print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all {len(SAXS_LY)} hold groups on t_w exp[(T-T0)/T_s]:')
+print(f'   master curve I_inf/[1 + (t_I/t~)^m] with T_s free: T_s = {TS_SAXS:.3f} +/- {TS_SAXS_UNC:.3f} K '
+      f'(bootstrap over groups, {N_BOOT} resamples); I_inf = {np.exp(SAXS_PAR[0]):.1f} mm^-1, '
+      f't_I = {np.exp(SAXS_PAR[1]):.0f} s, m = {SAXS_PAR[2]:.2f}')
+print(f'   the data scatter about it by {100 * (np.exp(SAXS_RMS) - 1):.0f}% (rms);  the sum of squared residuals at the '
+      f'f value {TS:.3f} K is {SAXS_RSS_F / SAXS_RSS:.2f}x the minimum and '
+      f'{SAXS_RSS_FLAT / SAXS_RSS_F:.0f}x smaller than without rescaling')
+print(f'   at the f value {TS:.3f} K (Figure 4a): I_inf = {np.exp(SAXS_PAR_F[0]):.1f} mm^-1, '
+      f't_I = {np.exp(SAXS_PAR_F[1]):.0f} s, m = {SAXS_PAR_F[2]:.2f}')
+
+# The form of the master curve is empirical.  A cubic in ln I against ln t~ in its
+# place, with T_s on a grid of 0.005 K, gives the same T_s.
+TS_GRID = np.linspace(0.10, 1.50, 281)
+rss_cubic = np.zeros(len(TS_GRID))
+for k in range(len(TS_GRID)):
+    lx, ly = saxs_log_points(TS_GRID[k], saxs)
+    rss_cubic[k] = np.sum((ly - np.polyval(np.polyfit(lx, ly, 3), lx)) ** 2)
+TS_SAXS_CUBIC = TS_GRID[np.argmin(rss_cubic)]
+print(f'   a cubic in ln I against ln t~ in place of the master curve: T_s = {TS_SAXS_CUBIC:.3f} K')
+
+# Figure 4b: the master curves of f and of the SAXS, paired at the same t~, give f against
+# the low-Q intensity with no further parameter.  Where that line passes f = 0.5:
+T_HALF_CURVES = np.exp(LXC) * (AMP / 0.5 - 1) ** (1 / NEXP)
+I_HALF_CURVES = float(np.exp(saxs_master(np.log(T_HALF_CURVES), SAXS_PAR_F)))
+print(f'   the two master curves paired at the same t~ pass f = 0.5 at {I_HALF_CURVES:.1f} mm^-1')
+# That line exists only below the plateau I_inf of the SAXS master curve.  Groups above it:
+I_INF_F = float(np.exp(SAXS_PAR_F[0]))
+for run, (T, t, I) in saxs.items():
+    for k in range(len(t)):
+        if I[k] > I_INF_F:
+            lx_one = np.log(t[k] * np.exp((T - T_REF) / TS))
+            print(f'   {T:.2f} C at t_w {t[k]:.0f} s: {I[k]:.1f} mm^-1 is above I_inf = {I_INF_F:.1f} mm^-1 '
+                  f'and {I[k] / np.exp(saxs_master(lx_one, SAXS_PAR_F)):.2f}x the master curve at its t~')
 
 
 def crossing(f0, t, threshold):
@@ -360,11 +410,10 @@ for q_lo, q_hi in [(0.0031, 0.0081), (0.005, 0.010), (0.008, 0.016), (0.012, 0.0
             q, I = abs_iq(fp)
             values.append(float(np.mean(I[(q >= q_lo) & (q < q_hi)])))
         other[run] = (T, t_s, np.array(values))
-    rss_other = np.zeros(len(TS_GRID))
-    for k in range(len(TS_GRID)):
-        rss_other[k] = saxs_rss(TS_GRID[k], other)
-    print(f'   {q_lo:.4f}-{q_hi:.4f} A^-1: T_s {TS_GRID[np.argmin(rss_other)]:.3f} K, scatter '
-          f'{saxs_rss(1e4, other) / rss_other.min():.0f}x smaller than without rescaling')
+    par_other, rss_other = fit_saxs(other)
+    rss_other_flat = fit_saxs(other, ts_fixed=1e4)[1]
+    print(f'   {q_lo:.4f}-{q_hi:.4f} A^-1: T_s {par_other[3]:.3f} K, scatter '
+          f'{rss_other_flat / rss_other:.0f}x smaller than without rescaling')
 
 
 # --- enthalpy barrier and bond number -----------------------------------------
@@ -598,18 +647,17 @@ for k in range(len(QI)):
     print(f'   Q = {QVALS[k]:.5f} A^-1: T_s = {TS_BIN_RAMP[k]:.3f} +/- {TS_BIN_RAMP_ERR[k]:.3f} K '
           f'(without: {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f})')
 
-rss_ramp = np.zeros(len(TS_GRID))
-for k in range(len(TS_GRID)):
-    rss_ramp[k] = saxs_rss(TS_GRID[k], saxs, ramp=True)
-TS_SAXS_RAMP = float(TS_GRID[np.argmin(rss_ramp)])
+par_saxs_ramp, rss_saxs_ramp = fit_saxs(saxs, ramp=True)
+rss_saxs_ramp_f = fit_saxs(saxs, ts_fixed=TS_RAMP, ramp=True)[1]
+TS_SAXS_RAMP = float(par_saxs_ramp[3])
 TS_SAXS_RAMP_UNC = float(np.std(bootstrap_ts_saxs(np.random.default_rng(0), ramp=True), ddof=1))
 EA_SAXS_RAMP = R_GAS * T_MEAN**2 / TS_SAXS_RAMP
 print(f'   SAXS band intensity with the ramp included: superposes on its own at {TS_SAXS_RAMP:.3f} +/- '
       f'{TS_SAXS_RAMP_UNC:.3f} K (without: {TS_SAXS:.3f} +/- {TS_SAXS_UNC:.3f} K) = enthalpy barrier '
       f'{EA_SAXS_RAMP / 1e6:.2f} +/- {EA_SAXS_RAMP * TS_SAXS_RAMP_UNC / TS_SAXS_RAMP / 1e6:.2f} MJ/mol '
       f'({EA_SAXS_RAMP / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain); scatter at the f value {TS_RAMP:.3f} K is '
-      f'{saxs_rss(TS_RAMP, saxs, ramp=True) / rss_ramp.min():.2f}x the minimum, and the minimum is '
-      f'{rss_ramp.min() / rss.min():.2f}x that without the ramp')
+      f'{rss_saxs_ramp_f / rss_saxs_ramp:.2f}x the minimum, and the minimum is '
+      f'{rss_saxs_ramp / SAXS_RSS:.2f}x that without the ramp')
 
 # The half-arrest times with the ramp included, and for each technique one band
 # of slopes that holds both readings, with and without the ramp.
@@ -784,16 +832,25 @@ for run, (T, t, I) in saxs.items():
     if T in HALF:
         t_half, I_half = HALF[T]
         half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
-lx_curve = np.linspace(SAXS_LX.min(), SAXS_LX.max(), 300)      # the cubic is drawn only where there are data
-bx1.plot(np.exp(lx_curve), np.exp(np.polyval(SAXS_CUBIC, lx_curve)), color='0.35', lw=LW_DATA, zorder=2)
+lx_curve = np.linspace(SAXS_LX.min(), SAXS_LX.max(), 300)      # the master curve, drawn only where there are data
+bx1.plot(np.exp(lx_curve), np.exp(saxs_master(lx_curve, SAXS_PAR_F)), color='0.35', lw=LW_DATA, zorder=2)
 bx1.set_xscale('log')
 bx1.set_yscale('log')
 bx1.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
 bx1.set_ylabel(r'Low-$Q$ Intensity, $\bar{I}_{\mathrm{low}Q}$ (mm$^{-1}$)')
 add_minor_grid(bx1)
 
-# (b) f of each fitted group against the low-Q intensity of the same group: no rescaling
+# (b) f of each fitted group against the low-Q intensity of the same group: no rescaling.
+# The gray line is not fitted to this panel: it pairs the master curve of f (Figure 3b)
+# with the master curve of the SAXS (panel a) at the same t~, over the t~ of the fitted groups.
 bx2.axhline(0.5, color='0.35', lw=LW_THIN, ls='--', zorder=1)
+lx_fitted = []
+for run, (T, t, F, E) in series.items():
+    lx_fitted.append(np.log(t * np.exp((T - T_REF) / TS)))
+lx_fitted = np.concatenate(lx_fitted)
+lx_pair = np.linspace(lx_fitted.min(), lx_fitted.max(), 300)
+bx2.plot(np.exp(saxs_master(lx_pair, SAXS_PAR_F)), master(np.exp(lx_pair), AMP, LXC, NEXP),
+         color='0.35', lw=LW_DATA, zorder=2)
 for run, (T, t, F, E) in series.items():
     bx2.errorbar(I_OF_FIT[run], F[:, Q0], yerr=E[:, Q0], fmt=MARK[run], color=COLORS[run],
                  ms=MS_SPARSE, mfc='none', mew=MEW, ls='none', elinewidth=LW_THIN,

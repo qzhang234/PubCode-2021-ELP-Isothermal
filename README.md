@@ -275,14 +275,21 @@ the standard deviation over 200 bootstrap resamples of whole groups (random
 seed 0). Each higher Q bin is collapsed on its own the same way. The low-Q
 intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
-every group at the target is used, fitted or not. The T_s that superposes
-Ibar_lowQ on its own minimises, on a grid from 0.10 to 1.50 K in steps of
-0.005 K, the scatter of log Ibar_lowQ about one cubic in log t~, the master
-curve of the low-Q intensity. Fig. 4a draws this cubic (gray line) fitted at
-the T_s of the collapse of f, which sets the time axis of that panel, over the
-range of the data only. Its uncertainty is the standard
-deviation over 200 bootstrap resamples of whole groups, drawn from all four isothermal
-experiments (random seed 0): 0.235 +/- 0.021 K. A sample is half arrested when f at the lowest Q falls to 0.5,
+every group at the target is used, fitted or not. The master curve of the
+low-Q intensity is Ibar_lowQ = I_inf / [1 + (t_I/t~)^m] (Eq. 5 of the paper):
+the form of the master curve of f, rising instead of falling, with plateau
+I_inf, half-rise time t_I and steepness m. It is an empirical form with no
+model behind it. `fit_saxs` fits it to log Ibar_lowQ of all four isothermal
+experiments at once by unweighted least squares, with I_inf, t_I, m and T_s
+free; the T_s it returns is the T_s that superposes Ibar_lowQ on its own. Its
+uncertainty is the standard deviation over 200 bootstrap resamples of whole
+groups, drawn from all four isothermal experiments (random seed 0):
+0.236 +/- 0.021 K. I_inf is an extrapolation, because the intensity only begins
+to level off, so nothing is concluded from I_inf or t_I. As a check on the
+form, the script also prints the T_s at which log Ibar_lowQ scatters least
+about one cubic in log t~, on a grid of 0.005 K: 0.235 K. Fig. 4a draws the
+master curve (gray line) fitted at the T_s of the collapse of f, which sets the
+time axis of that panel, over the range of the data only. A sample is half arrested when f at the lowest Q falls to 0.5,
 interpolated linearly between the two groups that bracket it. The script also
 prints the same reading for thresholds of 0.3 to 0.7 and for four other Q
 bands.
@@ -295,12 +302,15 @@ mean of their times, so only slopes are compared. The gray band spans the T_s
 of the five Q bins, each widened by its bootstrap s.d. (0.221-0.286 K, i.e.
 an enthalpy barrier of 2.6-3.4 MJ/mol by dH = R T^2/T_s at 301.5 K), drawn with a solid outline; the band
 with the dashed outline spans the T_s of the low-Q intensity on its own, widened by its bootstrap
-s.d. (0.214-0.256 K, 3.0-3.5 MJ/mol); the purple band spans the
+s.d. (0.215-0.256 K, 3.0-3.5 MJ/mol); the purple band spans the
 slopes that would follow if the barrier were the transition enthalpy of one
 (VPAVG)30 chain, 172-462 kJ/mol (T_s = 1.64-4.39 K). The 28.00 °C sample never reached f = 0.5 and is left
 out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
 intensity of the same group, matched by the group midpoint; the script stops
-if a midpoint matches more or fewer than one SAXS group. Figs. 3 and 4 are drawn at
+if a midpoint matches more or fewer than one SAXS group. The gray line of
+Fig. 4b is not fitted to that panel: it pairs the master curve of f with the
+master curve of the low-Q intensity at the same t~ (Eq. 6 of the paper), over
+the t~ of the fitted groups. Figs. 3 and 4 are drawn at
 5.0 in rather than 7.0 in, so that their two panels come out square
 (`DOUBLE_COL_NARROW` in `figure_style.py`); Fig. 5 is a single panel at the single-column width.
 
@@ -329,7 +339,7 @@ together and no parameter is added; the bootstrap is again 200 resamples of
 whole groups (random seed 0). Supplementary Fig. 10 redraws Fig. 5 with both
 readings. Its gray band runs from the lowest per-bin T_s less its s.d. to the
 highest plus its s.d., over both readings (0.221-0.303 K), its dashed band does the same for the
-T_s of the low-Q intensity (0.214-0.301 K; 0.275 +/- 0.026 K with the ramp), and all bands pass
+T_s of the low-Q intensity (0.215-0.296 K; 0.272 +/- 0.024 K with the ramp), and all bands pass
 through the mean temperature of the three samples and the geometric mean of
 their six half-arrest times.
 
