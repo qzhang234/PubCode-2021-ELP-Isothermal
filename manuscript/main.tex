@@ -175,12 +175,29 @@ Fig.~\ref{fig:assembly}a plots the low-$Q$ intensity $\Ilow$ of the four isother
 Furthermore, the shared scaling between assembly and arrest can be verified without knowledge of the scaling temperature. Fig.~\ref{fig:assembly}b plots $f$ at \SI{175}{\nano\meter} for each temperature against $\Ilow$ of the same group of acquisitions, with no rescaling of either axis. If $f$ and $\Ilow$ depend on $t_w$ and $T$ only through the same $\tilde{t}$, $f$ against $\Ilow$ traces one curve at every temperature, and no $T_s$ enters (Supplementary Note~\ref*{SI-sec:arreststructure}). Otherwise, the data sets from different temperatures would deviate from one another. We note that the data sets from the four temperatures fall on one curve. The samples at the three higher temperatures pass $f=0.5$ at nearly the same $\Ilow$, 7.2 to 8.3~mm$^{-1}$ (horizontal positions of the stars in Fig.~\ref{fig:assembly}b), although the $t_w$ at which they pass it differ 7.4-fold (Fig.~\ref{fig:arrest}a). The sample at \SI{28.00}{\degreeCelsius} is consistent with this curve: its $\Ilow$ ends at 5.8~mm$^{-1}$, below that of the three samples at half arrest, and its $f$ is still 0.90. One important observation from Fig.~\ref{fig:assembly}b is that the overlap does not depend on the threshold $f=0.5$: at any threshold from $f=0.3$ to 0.7, the samples at the three higher temperatures cross it at nearly the same $\Ilow$ (Supplementary Note~\ref*{SI-sec:arreststructure}). We therefore conclude that one temperature scaling governs both assembly and arrest.
 
 \subsection*{Enthalpy barrier extracted from the temperature scaling}
-The scaling temperature $T_s$ shared by arrest and assembly corresponds to an enthalpy barrier. The rate of a thermally activated step is
+The scaling temperature $T_s$ shared by arrest and assembly corresponds to an enthalpy barrier. The rate $k$ of a thermally activated step is
 \begin{equation}
- k=\nu\exp\!\left(\frac{\Delta S^\ddagger}{k_\mathrm{B}}\right)\exp\!\left(-\frac{\Delta H^\ddagger}{k_\mathrm{B}T}\right),
+ k=\nu\exp\!\left(-\frac{\Delta G^\ddagger}{k_\mathrm{B}T}\right),
+ \label{eq:gibbs}
+\end{equation}
+where $\nu$ is the frequency at which the step is attempted and $\Delta G^\ddagger$ is the Gibbs free energy of activation, i.e., the difference in Gibbs free energy between the starting state and the transition state of the step. In transition-state theory $\nu=k_\mathrm{B}T/h$, where $h$ is Planck's constant,\cite{Eyring1935-jcp} and Eq.~\ref{eq:gibbs} is then the Eyring equation. The Gibbs free energy of activation is $\Delta G^\ddagger=\Delta H^\ddagger-T\Delta S^\ddagger$, where $\Delta H^\ddagger$ is the enthalpy of activation and $\Delta S^\ddagger$ is the entropy of activation.\cite{WynneJones1935-jcp} Substituting this expression into Eq.~\ref{eq:gibbs} gives
+\begin{equation}
+ k=\nu\exp\!\left(\frac{\Delta S^\ddagger}{k_\mathrm{B}}\right)\exp\!\left(-\frac{\Delta H^\ddagger}{k_\mathrm{B}T}\right).
  \label{eq:rate}
 \end{equation}
-where $\nu$ is the frequency at which the step is attempted, $\Delta S^\ddagger$ is the entropy of activation and $\Delta H^\ddagger$ is the enthalpy of activation.\cite{WynneJones1935-jcp} The enthalpy of activation is the enthalpy difference between the starting state and the transition state of the step, and we call it the enthalpy barrier. With $\nu$ and $\Delta S^\ddagger$ taken as constant across the 0.75~K spanned here, Eq.~\ref{eq:rate} gives $\mathrm{d}\ln k/\mathrm{d}T=\Delta H^\ddagger/k_\mathrm{B}T^2$. The collapse of $f$ at each $Q$ (Fig.~\ref{fig:arrest}b and Supplementary Fig.~\ref*{SI-fig:collapse}) indicates that the $t_w$ needed to reach any given $f$ varies as $\exp[-(T-T_0)/T_s]$ (Eq.~\ref{eq:ttilde}), so the rate of arrest $k$ varies as $\exp[(T-T_0)/T_s]$ and $\mathrm{d}\ln k/\mathrm{d}T=1/T_s$. Equating the two slopes at the temperature of the experiments gives
+The enthalpy of activation is the enthalpy difference between the starting state and the transition state of the step, hereafter referred to as the enthalpy barrier.
+
+With $\nu$ and $\Delta S^\ddagger$ taken as constant across the 0.75~K spanned here, taking the logarithm of Eq.~\ref{eq:rate} and differentiating it with respect to temperature gives
+\begin{equation}
+ \frac{\mathrm{d}\ln k}{\mathrm{d}T}=\frac{\Delta H^\ddagger}{k_\mathrm{B}T^2}.
+ \label{eq:dlnk}
+\end{equation}
+The SA-XPCS measurements determine the left-hand side of Eq.~\ref{eq:dlnk}. The collapse of $f$ at each $Q$ (Fig.~\ref{fig:arrest}b and Supplementary Fig.~\ref*{SI-fig:collapse}) indicates that the $t_w$ needed to reach any given $f$ is proportional to $\exp[-(T-T_0)/T_s]$ (Eq.~\ref{eq:ttilde}). The rate of arrest $k$ is therefore proportional to $\exp[(T-T_0)/T_s]$, leading to
+\begin{equation}
+ \frac{\mathrm{d}\ln k}{\mathrm{d}T}=\frac{1}{T_s}.
+ \label{eq:slope}
+\end{equation}
+Equating Eqs.~\ref{eq:dlnk} and \ref{eq:slope} at the temperature of the experiments gives
 \begin{equation}
  \Delta H^\ddagger=\frac{k_\mathrm{B}T^2}{T_s}.
  \label{eq:ea}
@@ -198,7 +215,7 @@ Fig.~\ref{fig:barrier} shows what this enthalpy barrier means for the measured t
   \label{fig:barrier}
 \end{figure}
 
-A similar Arrhenius dependence, with smaller activation energies, has been found in heated egg yolk: $450\pm20$~kJ/mol for its gelation and $410\pm20$~kJ/mol for its lipoprotein aggregation.\cite{Anthuparambil2023-nc} Such large values do not imply an impassable barrier. The rate is set by the free energy of activation, $\Delta H^\ddagger-T\Delta S^\ddagger$, and the temperature dependence of the rate gives only $\Delta H^\ddagger$. Because the samples arrest within hours, a large entropy of activation $\Delta S^\ddagger$ must offset most of $\Delta H^\ddagger$. A transition state that is high in enthalpy is still reached at a measurable rate if it has many more configurations than the starting state. In solid-state systems that fluctuate at equilibrium,\cite{Zhang2017-oz,Ruta2014-nc,Stana2013-cm} the activation energy is about 10 to 40 in units of $k_\mathrm{B}T$ at the temperature of each measurement (333 to 855~K), one to two orders of magnitude below the $1.2\times10^{3}$ found here (Supplementary Note~\ref*{SI-sec:solidstate}).
+A similar Arrhenius dependence, with smaller activation energies, has been found in heated egg yolk: $450\pm20$~kJ/mol for its gelation and $410\pm20$~kJ/mol for its lipoprotein aggregation.\cite{Anthuparambil2023-nc} Such large values do not imply an impassable barrier. The rate is set by the Gibbs free energy of activation, $\Delta G^\ddagger=\Delta H^\ddagger-T\Delta S^\ddagger$ (Eq.~\ref{eq:gibbs}), and the temperature dependence of the rate gives only $\Delta H^\ddagger$ (Eq.~\ref{eq:dlnk}). Because the samples arrest within hours, a large entropy of activation $\Delta S^\ddagger$ must offset most of $\Delta H^\ddagger$. A transition state that is high in enthalpy is still reached at a measurable rate if it has many more configurations than the starting state. In solid-state systems that fluctuate at equilibrium,\cite{Zhang2017-oz,Ruta2014-nc,Stana2013-cm} the activation energy is about 10 to 40 in units of $k_\mathrm{B}T$ at the temperature of each measurement (333 to 855~K), one to two orders of magnitude below the $1.2\times10^{3}$ found here (Supplementary Note~\ref*{SI-sec:solidstate}).
 
 The fast relaxation time at \SI{175}{\nano\meter}, $1/(D_0Q^2)$, shows that the enthalpy barrier belongs to the evolution toward arrest rather than to the relaxation at a given stage of arrest. Compared at the same $\tilde{t}$, and therefore at the same stage of arrest, it remains between 1 and 3~ms at all four temperatures, while the $t_w$ needed to reach that stage ranges from \SI{6600}{\second} at \SI{28.00}{\degreeCelsius} to \SI{300}{\second} at \SI{28.75}{\degreeCelsius} (Supplementary Note~\ref*{SI-sec:fixedstage}). This suggests that different mechanisms govern the relaxation between states of similar energy and the transition between states of different free energy. Assembly and arrest thus share one temperature scaling and one enthalpy barrier; what kind of step has such a barrier is the question we address next.
 
