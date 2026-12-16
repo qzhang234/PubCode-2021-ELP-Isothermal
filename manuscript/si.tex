@@ -292,7 +292,12 @@ Equation~\ref{eq:si-rate} is Equation~\ref*{MT-eq:gibbs} of the main text. Subst
  \ln k=\ln\nu+\frac{\Delta S^\ddagger}{k_\mathrm{B}}-\frac{\Delta H^\ddagger}{k_\mathrm{B}T}.
  \label{eq:si-lnk}
 \end{equation}
-With $\nu$, $\Delta S^\ddagger$ and $\Delta H^\ddagger$ taken as constant over the 0.75~K spanned here, only the last term of Equation~\ref{eq:si-lnk} changes with temperature, and its derivative is
+As in the main text, $\nu$ and $\Delta S^\ddagger$ are taken as constant over the 0.75~K spanned here. At constant pressure, the changes of $\Delta H^\ddagger$ and of $\Delta S^\ddagger$ with temperature are both set by the heat capacity of activation, so they are linked by
+\begin{equation}
+ \frac{\mathrm{d}\Delta H^\ddagger}{\mathrm{d}T}=T\,\frac{\mathrm{d}\Delta S^\ddagger}{\mathrm{d}T}.
+ \label{eq:si-cp}
+\end{equation}
+A constant $\Delta S^\ddagger$ therefore implies a constant $\Delta H^\ddagger$, and $\Delta H^\ddagger$ needs no separate assumption. Only the last term of Equation~\ref{eq:si-lnk} then changes with temperature, and differentiating Equation~\ref{eq:si-lnk} with respect to temperature gives
 \begin{equation}
  \frac{\mathrm{d}\ln k}{\mathrm{d}T}=\frac{\Delta H^\ddagger}{k_\mathrm{B}T^2}.
  \label{eq:si-dlnk}
@@ -328,7 +333,7 @@ Substituting $\nu=k_\mathrm{B}T/h$ into Equation~\ref{eq:si-dha} gives
 \end{equation}
 The term $k_\mathrm{B}T$ comes from the factor $T$ in the prefactor $k_\mathrm{B}T/h$. Per mole it is $RT=2.5$~kJ/mol at 301.5~K, less than 0.1\% of $\Delta H^\ddagger$. The enthalpy barrier is therefore the quantity that an Arrhenius analysis reports as the activation energy, and the main text compares it with the activation energies of other studies.
 
-Equation~\ref{eq:si-dlnk} also holds if $\Delta H^\ddagger$ and $\Delta S^\ddagger$ change with temperature. Their changes are linked by $\mathrm{d}\Delta H^\ddagger/\mathrm{d}T=T\,\mathrm{d}\Delta S^\ddagger/\mathrm{d}T$, so the two terms that these changes add to the derivative of Equation~\ref{eq:si-lnk} cancel, and the slope gives $\Delta H^\ddagger$ at the temperature of the measurement. The slope gives the enthalpy of activation but not the entropy of activation. If arrest proceeds through several steps, the slowest step limits the rate, and the slope gives the enthalpy barrier of this step.
+Equation~\ref{eq:si-dlnk} also holds if $\Delta S^\ddagger$ and $\Delta H^\ddagger$ change with temperature. By Equation~\ref{eq:si-cp}, the two terms that these changes add to the derivative of Equation~\ref{eq:si-lnk} cancel, and the slope gives $\Delta H^\ddagger$ at the temperature of the measurement. The slope gives the enthalpy of activation but not the entropy of activation. If arrest proceeds through several steps, the slowest step limits the rate, and the slope gives the enthalpy barrier of this step.
 
 \subsection{Prefactor of the rate}
 \label{sec:prefactor}
