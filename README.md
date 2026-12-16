@@ -277,7 +277,10 @@ intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
 every group at the target is used, fitted or not. The T_s that superposes
 Ibar_lowQ on its own minimises, on a grid from 0.10 to 1.50 K in steps of
-0.005 K, the scatter of log Ibar_lowQ about one cubic in log t~. Its uncertainty is the standard
+0.005 K, the scatter of log Ibar_lowQ about one cubic in log t~, the master
+curve of the low-Q intensity. Fig. 4a draws this cubic (gray line) fitted at
+the T_s of the collapse of f, which sets the time axis of that panel, over the
+range of the data only. Its uncertainty is the standard
 deviation over 200 bootstrap resamples of whole groups, drawn from all four isothermal
 experiments (random seed 0): 0.235 +/- 0.021 K. A sample is half arrested when f at the lowest Q falls to 0.5,
 interpolated linearly between the two groups that bracket it. The script also

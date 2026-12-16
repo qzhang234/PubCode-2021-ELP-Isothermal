@@ -247,10 +247,9 @@ print(f'28.00 C reaches f = 0.5 on this curve at t_w = {t_half_2800:.0f} s; '
 
 
 # --- the SAXS of the same groups, on the same rescaled time axis --------------------------
-def saxs_rss(ts, curves, ramp=False):
-    """Scatter of log I about one cubic in log t~, t~ = t_w exp[(T - T0)/ts],
-    over the curves of every isothermal experiment.  With ramp, every waiting
-    time also counts ramp_time at ts."""
+def saxs_log_points(ts, curves, ramp=False):
+    """log t~ and log I of every group in curves, t~ = t_w exp[(T - T0)/ts].
+    With ramp, every waiting time also counts ramp_time at ts."""
     lx_parts = []
     ly_parts = []
     for T, t, I in curves.values():
@@ -258,8 +257,13 @@ def saxs_rss(ts, curves, ramp=False):
             t = t + ramp_time(T, ts)
         lx_parts.append(np.log(t * np.exp((T - T_REF) / ts)))
         ly_parts.append(np.log(I))
-    lx = np.concatenate(lx_parts)
-    ly = np.concatenate(ly_parts)
+    return np.concatenate(lx_parts), np.concatenate(ly_parts)
+
+
+def saxs_rss(ts, curves, ramp=False):
+    """Scatter of log I about its master curve, one cubic in log t~, over the
+    curves of every isothermal experiment."""
+    lx, ly = saxs_log_points(ts, curves, ramp)
     return float(np.sum((ly - np.polyval(np.polyfit(lx, ly, 3), lx)) ** 2))
 
 
@@ -268,6 +272,10 @@ rss = np.zeros(len(TS_GRID))
 for k in range(len(TS_GRID)):
     rss[k] = saxs_rss(TS_GRID[k], saxs)
 TS_SAXS = float(TS_GRID[np.argmin(rss)])
+
+# Figure 4a: the master curve of the SAXS at the T_s of Figure 3b, the time axis of that panel
+SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
+SAXS_CUBIC = np.polyfit(SAXS_LX, SAXS_LY, 3)
 
 
 def bootstrap_ts_saxs(rng, ramp=False):
@@ -776,6 +784,8 @@ for run, (T, t, I) in saxs.items():
     if T in HALF:
         t_half, I_half = HALF[T]
         half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
+lx_curve = np.linspace(SAXS_LX.min(), SAXS_LX.max(), 300)      # the cubic is drawn only where there are data
+bx1.plot(np.exp(lx_curve), np.exp(np.polyval(SAXS_CUBIC, lx_curve)), color='0.35', lw=LW_DATA, zorder=2)
 bx1.set_xscale('log')
 bx1.set_yscale('log')
 bx1.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
