@@ -266,7 +266,7 @@ each isothermal experiment) and the number of groups at the target and fitted.
 
 **The temperature collapse and the SAXS on the same rescaled time axis**
 (`arrest_vs_temperature.py`; Supplementary Notes 5.1 and 5.2). f at the lowest Q of all 34
-groups is fitted with one master curve, f = A / [1 + (t~/t~_c)^n] with
+groups is fitted with one master curve, f = f_0 / [1 + (t~/t~_c)^n] (f_0 is `A` in the script) with
 t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
 at 0.01. This form is a generalized Lorentzian: a Lorentzian with a free
 exponent n in place of 2 (Eq. 4 of the paper). T0 = 28.00 °C is an arbitrarily chosen reference temperature:
