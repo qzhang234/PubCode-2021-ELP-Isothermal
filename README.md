@@ -271,9 +271,13 @@ t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
 at 0.01. This form is a generalized Lorentzian: a Lorentzian with a free
 exponent n in place of 2 (Eq. 4 of the paper). T0 = 28.00 °C is an arbitrarily chosen reference temperature:
 exp[(T - T0)/T_s] factorises, so T0 slides the curve along t~ and leaves T_s
-unchanged. The uncertainty of each of the four fitting parameters is its
-standard deviation over 200 bootstrap resamples of whole groups, with all four
-free in each resample (`bootstrap_fit`, random seed 0). Each higher Q bin is
+unchanged. `fit_bin` fits with `scipy.optimize.curve_fit`, with t~_c fitted as
+ln t~_c. The uncertainty of each of the four fitting parameters is one standard
+deviation from the covariance matrix with `absolute_sigma=False`: the
+covariance is multiplied by the reduced chi^2 (67 at the lowest Q), because the
+points scatter about the master curve by about 8 times their uncertainties, so
+the parameter uncertainties include that scatter. The uncertainty of t~_c is
+carried from that of ln t~_c as t~_c * s.d.(ln t~_c). Each higher Q bin is
 collapsed on its own the same way. The low-Q
 intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
@@ -286,14 +290,19 @@ model behind it. `fit_saxs` fits it to log Ibar_lowQ of all four isothermal
 experiments at once by unweighted least squares, with I_inf, t_I and m free.
 T_s is not fitted to the low-Q intensity: it is held at the T_s of the collapse
 of f, so that the fit tests whether the temperature scaling of the arrest also
-describes the assembly. The script prints how many times smaller the sum of
-squared residuals is than when the same curve is fitted without rescaling (T_s
-held at 1e4 K, where t~ = t_w): 14 times. `bootstrap_saxs` gives I_inf, t_I
-and m their uncertainties the same way, as standard deviations over 200
-bootstrap resamples of whole groups with T_s held (random seed 0). I_inf is an
-extrapolation, because the intensity only begins to level off, so I_inf and t_I
+describes the assembly. The script prints the root-mean-square scatter of
+the data about the master curve (`scatter_percent`: exp of the rms residual in
+ln I, with three parameters, minus 1) and the same scatter when the curve is
+fitted without rescaling (T_s held at 1e4 K, where t~ = t_w): 19% against
+90%. `fit_saxs` also uses `curve_fit`, with ln I_inf and ln t_I as
+parameters. With no weights, `curve_fit` multiplies the covariance by the
+variance of the residuals, so the uncertainties of I_inf, t_I and m come from
+the scatter of the data about the master curve; T_s is held, so they leave out
+the uncertainty of T_s. I_inf is an
+extrapolation, because the master curve is still rising at the largest t~
+measured, so I_inf and t_I
 are strongly correlated and nothing is concluded from them; the script prints
-their correlation over the resamples and the 16th to 84th percentile of t_I. Fig. 4a draws the master curve (gray line) over the range of the data
+their correlation from the covariance (0.97). Fig. 4a draws the master curve (gray line) over the range of the data
 only. The Q band is a choice, so the script repeats the fit, at the same T_s,
 for the mean intensity over 0.0031-0.0081 A^-1, the full width of the five
 fitted Q bins. A sample is half arrested when f at the lowest Q falls to 0.5,
@@ -305,8 +314,8 @@ prints the same reading for thresholds of 0.3 to 0.7.
 measured half-arrest times on a logarithmic axis against T. Both bands of
 slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
-of the five Q bins, each widened by its bootstrap s.d. (0.221-0.286 K, i.e.
-an enthalpy barrier of 2.6-3.4 MJ/mol by dH = R T^2/T_s at 301.5 K); the purple band spans the
+of the five Q bins, each widened by its s.d. (0.231-0.278 K, i.e.
+an enthalpy barrier of 2.7-3.3 MJ/mol by dH = R T^2/T_s at 301.5 K); the purple band spans the
 slopes that would follow if the barrier were the transition enthalpy of one
 (VPAVG)30 chain, 172-462 kJ/mol (T_s = 1.64-4.39 K). The 28.00 °C sample never reached f = 0.5 and is left
 out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
@@ -320,10 +329,12 @@ the same t~ (Eq. 6 of the paper), over the t~ of the fitted groups. Figs. 3 and 
 
 **The enthalpy barrier** (`arrest_vs_temperature.py`; Supplementary Notes 6.1 to 6.3).
 Over the 0.75 K spanned, the rescaling exp[(T - T0)/T_s] and the rate of a
-thermally activated step, k = nu exp(dS/R) exp(-dH/RT) with nu and dS constant,
-have the same slope d ln(rate)/dT, so the enthalpy barrier is dH = R T^2/T_s,
+thermally activated step, k = kappa (k_B T/h) exp(dS/R) exp(-dH/RT) (Eqs. 7
+and 8 of the paper), have the same slope d ln(rate)/dT when kappa is constant
+and the 1/T from k_B T/h is neglected; changes of dH and dS with temperature
+cancel in that slope. The enthalpy barrier is therefore dH = R T^2/T_s,
 taken at the mean of the four temperatures, 301.5 K, with the uncertainty
-propagated from T_s. An Arrhenius analysis reports the same number as the
+propagated from T_s as s.d.(dH)/dH = s.d.(T_s)/T_s. An Arrhenius analysis reports the same number as the
 activation energy E_a, which is why the script names these variables `EA`.
 With the transition-state prefactor k_B T/h the barrier is RT smaller; the
 script prints that value too. In Fig. 5 the band for the transition enthalpy
@@ -338,12 +349,12 @@ target temperature, that the rescaled time would advance on the ramp if the same
 held there. It comes to T_s divided by the heating rate, 152-153 s at
 T_s = 0.256 K, and does not depend on T0. With `ramp=True`, `fit_bin` adds that
 time to every t_w at each T_s it tries, so T_s and the added time are fitted
-together and no parameter is added; the bootstrap is again 200 resamples of
-whole groups (random seed 0). With `ramp=True`, `fit_saxs` adds the same time
+together and no parameter is added; the uncertainties come from the scaled
+covariance as without the ramp. With `ramp=True`, `fit_saxs` adds the same time
 to the waiting times of the low-Q intensity, at the T_s refitted to f.
 Supplementary Fig. 10 redraws Fig. 5 with both readings. Its gray band runs
 from the lowest per-bin T_s less its s.d. to the highest plus its s.d., over
-both readings (0.221-0.303 K), and both bands pass through the mean
+both readings (0.231-0.294 K), and both bands pass through the mean
 temperature of the three samples and the geometric mean of their six
 half-arrest times.
 

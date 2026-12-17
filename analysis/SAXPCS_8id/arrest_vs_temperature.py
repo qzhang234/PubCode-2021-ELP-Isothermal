@@ -21,7 +21,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
 from scipy.integrate import trapezoid
-from scipy.optimize import least_squares
+from scipy.optimize import curve_fit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -41,7 +41,6 @@ Q0 = 0                                # the lowest: the largest length scale
 ERR_MAX = 0.016                       # noise limit, as in Figure 2
 CHI2_MAX = 10.0
 T_REF = 28.00                         # C, reference temperature T0, chosen arbitrarily
-N_BOOT = 200                          # bootstrap resamples of whole groups
 F_ERR_FLOOR = 0.01                    # smallest weight-defining uncertainty on f
 
 RUNS = {'H0402_D8_280C10p': 28.00, 'H0407_D6_282C10p': 28.25,
@@ -132,71 +131,67 @@ def ramp_time(T, ts):
 
 
 # --- one master curve per Q bin, T_s free or held fixed -----------------------
-def bin_resid(p, qi, ts_fixed, sel, ramp):
-    """Weighted residuals of the master curve in bin qi; p = (A, ln t~_c, n[, T_s]).
-    sel, if given, picks (and may repeat) the groups used, for the bootstrap.
-    With ramp, every waiting time also counts ramp_time at the T_s being tried."""
+def master(xs, A, lxc, n):
+    """f of the master curve (Eq. 4 of the paper) at rescaled times xs (s)."""
+    return A / (1.0 + (xs / np.exp(lxc)) ** n)
+
+
+def ramp_added(T, ts):
+    """Time (s) that the ramp adds to the waiting time of each point at temperature T (C)."""
+    added = np.zeros(len(T))
+    for T_run in RAMP:
+        added[T == T_run] = ramp_time(T_run, ts)
+    return added
+
+
+def fit_bin(qi, ts_fixed=None, ramp=False):
+    """Master-curve fit of bin qi with curve_fit, each f weighted by its uncertainty:
+    (parameters, their one-standard-deviation uncertainties, chi^2, number of points).
+    The parameters are (A, ln t~_c, n, T_s), or (A, ln t~_c, n) with T_s held at
+    ts_fixed.  With ramp, every waiting time also counts ramp_time at the T_s tried."""
     m = POOL_Q == QVALS[qi]
-    T = POOL_T[m]
-    t = POOL_T_W[m]
+    x = np.vstack([POOL_T[m], POOL_T_W[m]])   # the x data: T (C) and t_w (s) of each point
     f = POOL_F[m]
     e = POOL_E[m]
-    if sel is not None:
-        T = T[sel]
-        t = t[sel]
-        f = f[sel]
-        e = e[sel]
-    A = p[0]
-    lxc = p[1]
-    n = p[2]
-    if ts_fixed is None:
-        ts = p[3]
-    else:
-        ts = ts_fixed
-    if ramp:
-        added = np.zeros(len(t))
-        for T_run in RAMP:
-            added[T == T_run] = ramp_time(T_run, ts)
-        t = t + added
-    return (A / (1.0 + (t * np.exp((T - T_REF) / ts) / np.exp(lxc)) ** n) - f) / e
 
+    # curve_fit calls these with x and each trial set of parameters; they read
+    # ramp and ts_fixed from above
+    def model_ts_free(x, A, lxc, n, ts):
+        T = x[0]
+        t = x[1]
+        if ramp:
+            t = t + ramp_added(T, ts)
+        return master(t * np.exp((T - T_REF) / ts), A, lxc, n)
 
-def fit_bin(qi, ts_fixed=None, sel=None, ramp=False):
-    """Master-curve fit of bin qi: (parameters, chi^2, number of points)."""
+    def model_ts_held(x, A, lxc, n):
+        return model_ts_free(x, A, lxc, n, ts_fixed)
+
     if ts_fixed is None:
         p0 = [0.93, np.log(2e4), 3.5, 0.25]
         lo = [0.5, 0.0, 0.3, 0.05]
         hi = [1.3, 25.0, 12.0, 3.0]
+        p, cov = curve_fit(model_ts_free, x, f, p0=p0, sigma=e, absolute_sigma=False,
+                           bounds=(lo, hi), max_nfev=40000)
+        f_fit = model_ts_free(x, p[0], p[1], p[2], p[3])
     else:
         p0 = [0.93, np.log(2e4), 3.5]
         lo = [0.5, 0.0, 0.3]
         hi = [1.3, 25.0, 12.0]
-    out = least_squares(bin_resid, p0, bounds=(lo, hi), max_nfev=40000, args=(qi, ts_fixed, sel, ramp))
-    return out.x, float(np.sum(out.fun ** 2)), len(out.fun)
+        p, cov = curve_fit(model_ts_held, x, f, p0=p0, sigma=e, absolute_sigma=False,
+                           bounds=(lo, hi), max_nfev=40000)
+        f_fit = model_ts_held(x, p[0], p[1], p[2])
+    chi2 = float(np.sum(((f_fit - f) / e) ** 2))
+    return p, np.sqrt(np.diag(cov)), chi2, len(f)
 
 
-def bootstrap_fit(qi, rng, ramp=False):
-    """Parameters (A, ln t~_c, n, T_s) of the master curve of bin qi over N_BOOT
-    resamples of its groups: one row per resample."""
-    n = int(np.sum(POOL_Q == QVALS[qi]))
-    values = np.zeros((N_BOOT, 4))
-    for b in range(N_BOOT):
-        sel = rng.integers(0, n, n)
-        values[b] = fit_bin(qi, sel=sel, ramp=ramp)[0]
-    return values
-
-
-# Figure 3b: the lowest Q, every isothermal experiment.  The uncertainty of each
-# parameter is its standard deviation over the bootstrap resamples.
-rng = np.random.default_rng(0)
-params, CHI_Q0, N_Q0 = fit_bin(Q0)
+# Figure 3b: the lowest Q, every isothermal experiment.  absolute_sigma=False scales
+# the covariance by the reduced chi^2, because the points scatter about the master
+# curve by more than their uncertainties (README).
+params, perr, CHI_Q0, N_Q0 = fit_bin(Q0)
 AMP, LXC, NEXP, TS = params
-boot_q0 = bootstrap_fit(Q0, rng)
-AMP_UNC = float(np.std(boot_q0[:, 0], ddof=1))
-XC_UNC = float(np.std(np.exp(boot_q0[:, 1]), ddof=1))    # s
-NEXP_UNC = float(np.std(boot_q0[:, 2], ddof=1))
-TS_UNC = float(np.std(boot_q0[:, 3], ddof=1))            # K
-CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[1]          # the same curve without rescaling
+AMP_UNC, LXC_UNC, NEXP_UNC, TS_UNC = perr
+XC_UNC = np.exp(LXC) * LXC_UNC                   # s, carried from the uncertainty of ln t~_c
+CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[2]          # the same curve without rescaling
 
 # SI Fig. S9: each bin on its own, and each bin's t~_c at the T_s of Figure 3b
 TS_BIN = []
@@ -205,19 +200,13 @@ XC_BIN = []
 XC_BIN_ERR = []
 GAIN = []
 for qi in range(len(QI)):
-    x, chi, n = fit_bin(qi)
-    TS_BIN.append(x[3])
-    if qi == Q0:
-        TS_BIN_ERR.append(TS_UNC)
-    else:
-        TS_BIN_ERR.append(np.std(bootstrap_fit(qi, rng)[:, 3], ddof=1))
-    GAIN.append(np.sqrt(fit_bin(qi, ts_fixed=1e4)[1] / chi))
-    XC_BIN.append(np.exp(fit_bin(qi, ts_fixed=TS)[0][1]))
-    xc_resampled = []
-    for b in range(N_BOOT):
-        sel = rng.integers(0, n, n)
-        xc_resampled.append(np.exp(fit_bin(qi, ts_fixed=TS, sel=sel)[0][1]))
-    XC_BIN_ERR.append(np.std(xc_resampled, ddof=1))
+    p, perr, chi, n = fit_bin(qi)
+    TS_BIN.append(p[3])
+    TS_BIN_ERR.append(perr[3])
+    GAIN.append(np.sqrt(fit_bin(qi, ts_fixed=1e4)[2] / chi))
+    p_held, perr_held, chi_held, n_held = fit_bin(qi, ts_fixed=TS)
+    XC_BIN.append(np.exp(p_held[1]))
+    XC_BIN_ERR.append(np.exp(p_held[1]) * perr_held[1])
 TS_BIN = np.array(TS_BIN)
 TS_BIN_ERR = np.array(TS_BIN_ERR)
 XC_BIN = np.array(XC_BIN)
@@ -227,14 +216,14 @@ print(f'\ncollapse at the lowest Q ({QVALS[Q0]:.5f} A^-1, {2 * np.pi / QVALS[Q0]
       f'all {len(RUNS)} holds ({N_Q0} groups):')
 print(f'   T_s = {TS:.3f} +/- {TS_UNC:.3f} K,  t~_c = {np.exp(LXC):.0f} +/- {XC_UNC:.0f} s, '
       f'n = {NEXP:.2f} +/- {NEXP_UNC:.2f}, A = {AMP:.3f} +/- {AMP_UNC:.3f} '
-      f'(bootstrap s.d. over groups, {N_BOOT} resamples, all four parameters free)')
+      f'(curve_fit, one s.d., covariance scaled by the reduced chi^2 {CHI_Q0 / (N_Q0 - 4):.0f})')
 residual_scaled = np.sqrt(CHI_Q0 / (N_Q0 - 4))
 residual_flat = np.sqrt(CHI_FLAT / (N_Q0 - 3))
 print(f'   residual {residual_scaled:.1f} fit uncertainties, against '
       f'{residual_flat:.1f} without rescaling '
       f'({residual_flat / residual_scaled:.1f}x better)')
 print(f'   rate ratio over 0.25 K: {np.exp(0.25 / TS):.1f}x; over 0.5 K: {np.exp(0.5 / TS):.1f}x')
-print('\nT_s collapsing each Q bin on its own (bootstrap), and each bin\'s t~_c at the T_s of Figure 3b:')
+print('\nT_s collapsing each Q bin on its own, and each bin\'s t~_c at the T_s of Figure 3b:')
 for k in range(len(QI)):
     q = QVALS[k]
     print(f'   Q = {q:.5f} A^-1 ({2 * np.pi / q / 10:4.0f} nm): T_s = {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f} K, '
@@ -268,80 +257,60 @@ def saxs_log_points(ts, curves, ramp=False):
     return np.concatenate(lx_parts), np.concatenate(ly_parts)
 
 
-def saxs_master(lx, p):
+def saxs_master(lx, ln_i_inf, ln_t_i, m):
     """ln I of the master curve of the SAXS at ln t~ = lx: I = I_inf / [1 + (t_I/t~)^m],
-    the form of the master curve of f, rising; p = (ln I_inf, ln t_I, m)."""
-    return p[0] - np.log(1.0 + np.exp(-p[2] * (lx - p[1])))
-
-
-def saxs_resid(p, curves, ts, ramp):
-    """Residuals in ln I of the master curve of the SAXS at the scaling temperature
-    ts; p = (ln I_inf, ln t_I, m)."""
-    lx, ly = saxs_log_points(ts, curves, ramp)
-    return saxs_master(lx, p) - ly
+    the form of the master curve of f, rising."""
+    return ln_i_inf - np.log(1.0 + np.exp(-m * (lx - ln_t_i)))
 
 
 def fit_saxs(curves, ts, ramp=False):
-    """Master-curve fit of the SAXS with the scaling temperature held at ts:
-    (parameters, sum of squared residuals in ln I).  Unweighted, over every group
-    in curves."""
-    I_top = 0.0
-    for T, t, I in curves.values():
-        I_top = max(I_top, float(np.max(I)))
+    """Master-curve fit of the SAXS with curve_fit, the scaling temperature held at ts:
+    (parameters (ln I_inf, ln t_I, m), their covariance, sum of squared residuals in
+    ln I).  Unweighted, over every group in curves, so the covariance is scaled by
+    the scatter of ln I about the curve."""
+    lx, ly = saxs_log_points(ts, curves, ramp)
+    I_top = float(np.max(np.exp(ly)))
     p0 = [np.log(1.2 * I_top), np.log(1e4), 1.0]
     lo = [np.log(0.1 * I_top), 0.0, 0.2]
     hi = [np.log(100 * I_top), 25.0, 6.0]
-    out = least_squares(saxs_resid, p0, bounds=(lo, hi), max_nfev=40000, args=(curves, ts, ramp))
-    return out.x, float(np.sum(out.fun ** 2))
+    p, cov = curve_fit(saxs_master, lx, ly, p0=p0, bounds=(lo, hi), max_nfev=40000)
+    rss = float(np.sum((saxs_master(lx, p[0], p[1], p[2]) - ly) ** 2))
+    return p, cov, rss
 
 
-def bootstrap_saxs(rng, ts):
-    """Parameters (ln I_inf, ln t_I, m) of the master curve of the SAXS at the held
-    scaling temperature ts, over N_BOOT resamples of whole groups drawn with
-    replacement from all the isothermal experiments: one row per resample.  Each
-    resampled group enters as a one-point curve, so a group drawn twice counts twice."""
-    pool = []
-    for T, t, I in saxs.values():
-        for k in range(len(t)):
-            pool.append((T, t[k], I[k]))
-    values = np.zeros((N_BOOT, 3))
-    for b in range(N_BOOT):
-        sel = rng.integers(0, len(pool), len(pool))
-        curves = {}
-        for j in range(len(sel)):
-            T, t_one, I_one = pool[sel[j]]
-            curves[j] = (T, np.array([t_one]), np.array([I_one]))
-        values[b] = fit_saxs(curves, ts)[0]
-    return values
+def scatter_percent(rss, n_points):
+    """Root-mean-square scatter (%) of the SAXS about its master curve, from the sum of
+    squared residuals rss in ln I over n_points groups and the three fitting parameters."""
+    return 100 * (np.exp(np.sqrt(rss / (n_points - 3))) - 1)
 
 
 # Figure 4a: the master curve of the SAXS at the T_s of Figure 3b
-SAXS_PAR, SAXS_RSS = fit_saxs(saxs, TS)
-# its own generator, so that the resamples of f above keep their random numbers
-boot_saxs = bootstrap_saxs(np.random.default_rng(0), TS)
-I_INF_UNC = float(np.std(np.exp(boot_saxs[:, 0]), ddof=1))     # mm^-1
-T_I_UNC = float(np.std(np.exp(boot_saxs[:, 1]), ddof=1))       # s
-M_UNC = float(np.std(boot_saxs[:, 2], ddof=1))
-T_I_LO, T_I_HI = np.percentile(np.exp(boot_saxs[:, 1]), [16, 84])
-PLATEAU_CORR = float(np.corrcoef(boot_saxs[:, 0], boot_saxs[:, 1])[0, 1])
-SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
-SAXS_RMS = np.sqrt(SAXS_RSS / (len(SAXS_LY) - 3))        # rms residual in ln I
-SAXS_RSS_FLAT = fit_saxs(saxs, 1e4)[1]                   # the same curve without rescaling
+SAXS_PAR, SAXS_COV, SAXS_RSS = fit_saxs(saxs, TS)
+SAXS_ERR = np.sqrt(np.diag(SAXS_COV))
 I_INF = float(np.exp(SAXS_PAR[0]))                       # mm^-1, the plateau of the master curve
+I_INF_UNC = I_INF * SAXS_ERR[0]                          # mm^-1, carried from the uncertainty of ln I_inf
+T_I = float(np.exp(SAXS_PAR[1]))                         # s
+T_I_UNC = T_I * SAXS_ERR[1]                              # s, carried from the uncertainty of ln t_I
+M_UNC = SAXS_ERR[2]
+PLATEAU_CORR = SAXS_COV[0, 1] / np.sqrt(SAXS_COV[0, 0] * SAXS_COV[1, 1])
+SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
+N_SAXS = len(SAXS_LY)
+SAXS_SCATTER = scatter_percent(SAXS_RSS, N_SAXS)         # %, about the master curve of Figure 4a
+SAXS_RSS_FLAT = fit_saxs(saxs, 1e4)[2]                   # the same curve without rescaling
+SAXS_SCATTER_FLAT = scatter_percent(SAXS_RSS_FLAT, N_SAXS)   # %
 print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all {len(SAXS_LY)} hold groups on t_w exp[(T-T0)/T_s] '
       f'at the T_s of Figure 3b, {TS:.3f} K (Figure 4a):')
 print(f'   master curve I_inf/[1 + (t_I/t~)^m]: I_inf = {I_INF:.1f} +/- {I_INF_UNC:.1f} mm^-1, '
-      f't_I = {np.exp(SAXS_PAR[1]):.0f} +/- {T_I_UNC:.0f} s, m = {SAXS_PAR[2]:.2f} +/- {M_UNC:.2f} '
-      f'(bootstrap s.d. over groups, {N_BOOT} resamples, T_s held)')
-print(f'   t_I of the resamples: 16th to 84th percentile {T_I_LO:.0f}-{T_I_HI:.0f} s; '
-      f'correlation of ln I_inf with ln t_I {PLATEAU_CORR:.2f}')
-print(f'   the data scatter about it by {100 * (np.exp(SAXS_RMS) - 1):.0f}% (rms);  the sum of squared residuals is '
-      f'{SAXS_RSS_FLAT / SAXS_RSS:.0f}x smaller than without rescaling')
+      f't_I = {T_I:.0f} +/- {T_I_UNC:.0f} s, m = {SAXS_PAR[2]:.2f} +/- {M_UNC:.2f} '
+      f'(curve_fit, one s.d., covariance scaled by the scatter, T_s held)')
+print(f'   correlation of I_inf with t_I from the covariance {PLATEAU_CORR:.2f}')
+print(f'   the data scatter about it by {SAXS_SCATTER:.0f}% (rms), against {SAXS_SCATTER_FLAT:.0f}% when the '
+      f'same curve is fitted against t_w without rescaling')
 
 # Figure 4b: the master curves of f and of the SAXS, paired at the same t~, give f against
 # the low-Q intensity with no further parameter.  Where that line passes f = 0.5:
 T_HALF_CURVES = np.exp(LXC) * (AMP / 0.5 - 1) ** (1 / NEXP)
-I_HALF_CURVES = float(np.exp(saxs_master(np.log(T_HALF_CURVES), SAXS_PAR)))
+I_HALF_CURVES = float(np.exp(saxs_master(np.log(T_HALF_CURVES), SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])))
 print(f'   the two master curves paired at the same t~ pass f = 0.5 at {I_HALF_CURVES:.1f} mm^-1')
 # That line exists only below the plateau I_inf of the SAXS master curve.  Groups above it:
 for run, (T, t, I) in saxs.items():
@@ -349,7 +318,7 @@ for run, (T, t, I) in saxs.items():
         if I[k] > I_INF:
             lx_one = np.log(t[k] * np.exp((T - T_REF) / TS))
             print(f'   {T:.2f} C at t_w {t[k]:.0f} s: {I[k]:.1f} mm^-1 is above I_inf = {I_INF:.1f} mm^-1 '
-                  f'and {I[k] / np.exp(saxs_master(lx_one, SAXS_PAR)):.2f}x the master curve at its t~')
+                  f'and {I[k] / np.exp(saxs_master(lx_one, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])):.2f}x the master curve at its t~')
 
 
 def crossing(f0, t, threshold):
@@ -402,10 +371,10 @@ for run, (T, t_s, I_s) in saxs.items():
         q, I = abs_iq(fp)
         values.append(float(np.mean(I[(q >= BAND_WIDE[0]) & (q < BAND_WIDE[1])])))
     wide[run] = (T, t_s, np.array(values))
-rss_wide = fit_saxs(wide, TS)[1]
-rss_wide_flat = fit_saxs(wide, 1e4)[1]
+scatter_wide = scatter_percent(fit_saxs(wide, TS)[2], N_SAXS)
+scatter_wide_flat = scatter_percent(fit_saxs(wide, 1e4)[2], N_SAXS)
 print(f'\nthe band: the mean intensity over {BAND_WIDE[0]}-{BAND_WIDE[1]} A^-1 at the T_s of Figure 3b: '
-      f'sum of squared residuals {rss_wide_flat / rss_wide:.0f}x smaller than without rescaling')
+      f'scatter {scatter_wide:.0f}% (rms), against {scatter_wide_flat:.0f}% without rescaling')
 
 
 # --- enthalpy barrier and bond number -----------------------------------------
@@ -584,18 +553,15 @@ print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA /
 # If the temperature scaling of Figure 3b also held on the 0.1 C/min ramp, the ramp
 # adds ramp_time(T, T_s) to every waiting time.  T_s is refitted with that time
 # included, and no parameter is added (README).
-rng_ramp = np.random.default_rng(0)
-params_ramp, CHI_RAMP, n_ramp = fit_bin(Q0, ramp=True)
+params_ramp, perr_ramp, CHI_RAMP, n_ramp = fit_bin(Q0, ramp=True)
 TS_RAMP = params_ramp[3]
-TS_RAMP_UNC = float(np.std(bootstrap_fit(Q0, rng_ramp, ramp=True)[:, 3], ddof=1))
+TS_RAMP_UNC = perr_ramp[3]
 TS_BIN_RAMP = []
 TS_BIN_RAMP_ERR = []
 for qi in range(len(QI)):
-    TS_BIN_RAMP.append(fit_bin(qi, ramp=True)[0][3])
-    if qi == Q0:
-        TS_BIN_RAMP_ERR.append(TS_RAMP_UNC)
-    else:
-        TS_BIN_RAMP_ERR.append(np.std(bootstrap_fit(qi, rng_ramp, ramp=True)[:, 3], ddof=1))
+    p, perr, chi, n = fit_bin(qi, ramp=True)
+    TS_BIN_RAMP.append(p[3])
+    TS_BIN_RAMP_ERR.append(perr[3])
 TS_BIN_RAMP = np.array(TS_BIN_RAMP)
 TS_BIN_RAMP_ERR = np.array(TS_BIN_RAMP_ERR)
 EA_RAMP = R_GAS * T_MEAN**2 / TS_RAMP
@@ -627,10 +593,9 @@ for k in range(len(QI)):
           f'(without: {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f})')
 
 # The SAXS with the ramp counted in its waiting times as well, at the T_s refitted above
-rss_saxs_ramp = fit_saxs(saxs, TS_RAMP, ramp=True)[1]
-print(f'   SAXS band intensity with the ramp included, at {TS_RAMP:.3f} K: sum of squared residuals '
-      f'{SAXS_RSS_FLAT / rss_saxs_ramp:.0f}x smaller than without rescaling and '
-      f'{rss_saxs_ramp / SAXS_RSS:.2f}x that without the ramp at {TS:.3f} K')
+scatter_ramp = scatter_percent(fit_saxs(saxs, TS_RAMP, ramp=True)[2], N_SAXS)
+print(f'   SAXS band intensity with the ramp included, at {TS_RAMP:.3f} K: scatter {scatter_ramp:.0f}% (rms), '
+      f'against {SAXS_SCATTER:.0f}% without the ramp at {TS:.3f} K and {SAXS_SCATTER_FLAT:.0f}% without rescaling')
 
 # The half-arrest times with the ramp included, and one band of slopes that
 # holds both readings of the five Q bins, with and without the ramp.
@@ -694,10 +659,6 @@ YLIM_F = (-0.08, 1.15)
 T_TITLE = r'$T$ (°C)'
 STAR_MS = MS_SPARSE + 3.5
 STAR_MEW = 0.8                         # pt, heavier than other marker edges, so a hollow star reads
-
-
-def master(xs, A, lxc, n):
-    return A / (1.0 + (xs / np.exp(lxc)) ** n)
 
 
 def raw_panel(ax, qi, marker=None, ms=MS):
@@ -776,7 +737,7 @@ ax2.set_xlim(1e3, 8e4)
 ax2.set_ylim(YLIM_F)
 ax2.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
 ax2.set_ylabel(r'Fast Fraction, $f$')
-ax2.text(0.04, 0.05, f'$T_s$ = {TS:.2f} $\\pm$ {TS_UNC:.2f} K', transform=ax2.transAxes,
+ax2.text(0.04, 0.05, f'$T_s$ = {TS:.3f} $\\pm$ {TS_UNC:.3f} K', transform=ax2.transAxes,
          ha='left', va='bottom')
 add_minor_grid(ax2)
 
@@ -802,7 +763,7 @@ for run, (T, t, I) in saxs.items():
         t_half, I_half = HALF[T]
         half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
 lx_curve = np.linspace(SAXS_LX.min(), SAXS_LX.max(), 300)      # the master curve, drawn only where there are data
-bx1.plot(np.exp(lx_curve), np.exp(saxs_master(lx_curve, SAXS_PAR)), color='0.35', lw=LW_DATA, zorder=2)
+bx1.plot(np.exp(lx_curve), np.exp(saxs_master(lx_curve, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])), color='0.35', lw=LW_DATA, zorder=2)
 bx1.set_xscale('log')
 bx1.set_yscale('log')
 bx1.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
@@ -818,7 +779,7 @@ for run, (T, t, F, E) in series.items():
     lx_fitted.append(np.log(t * np.exp((T - T_REF) / TS)))
 lx_fitted = np.concatenate(lx_fitted)
 lx_pair = np.linspace(lx_fitted.min(), lx_fitted.max(), 300)
-bx2.plot(np.exp(saxs_master(lx_pair, SAXS_PAR)), master(np.exp(lx_pair), AMP, LXC, NEXP),
+bx2.plot(np.exp(saxs_master(lx_pair, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])), master(np.exp(lx_pair), AMP, LXC, NEXP),
          color='0.35', lw=LW_DATA, zorder=2)
 for run, (T, t, F, E) in series.items():
     bx2.errorbar(I_OF_FIT[run], F[:, Q0], yerr=E[:, Q0], fmt=MARK[run], color=COLORS[run],

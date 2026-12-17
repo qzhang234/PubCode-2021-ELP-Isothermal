@@ -22,7 +22,7 @@ import sys
 
 import h5py
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import curve_fit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -112,15 +112,17 @@ def collapse(rows):
     t = np.array([r['tw'] for r in rows])
     f = np.array([r['f'][Q0] for r in rows])
     e = np.clip([r['f_err'][Q0] for r in rows], 0.01, None)
+    x = np.vstack([T, t])           # the x data: T (C) and t_w (s) of each point
 
-    # called by least_squares with each trial parameter vector p = (T_s, ln X_c, n, A)
-    def residual(p):
-        x = t * np.exp((T - T_REF) / p[0])
-        return (p[3] / (1 + (x / np.exp(p[1])) ** p[2]) - f) / e
+    # curve_fit calls this with x and each trial set of parameters
+    def model(x, ts, lxc, n, A):
+        xs = x[1] * np.exp((x[0] - T_REF) / ts)
+        return A / (1 + (xs / np.exp(lxc)) ** n)
 
-    out = least_squares(residual, [0.25, np.log(2e4), 3.5, 0.93], max_nfev=40000,
-                        bounds=([0.05, 0.0, 0.3, 0.5], [3.0, 25.0, 12.0, 1.3]))
-    return out.x[0]
+    p, cov = curve_fit(model, x, f, p0=[0.25, np.log(2e4), 3.5, 0.93], sigma=e,
+                       absolute_sigma=False, bounds=([0.05, 0.0, 0.3, 0.5], [3.0, 25.0, 12.0, 1.3]),
+                       max_nfev=40000)
+    return p[0]
 
 
 def lowest_q_f(rows):
