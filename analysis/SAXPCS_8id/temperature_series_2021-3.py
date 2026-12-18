@@ -396,7 +396,7 @@ print('  (Supplementary Note 3.3 quotes the group-mean range; the two differ bec
       'per-point\n   extremum and the other a per-group average)')
 
 
-# --- Figure 2 and Figures S4-S7 ----------------------------------------------
+# --- Figure 2 and SI Figs. S5-S8 ----------------------------------------------
 apply_style()
 
 
@@ -586,7 +586,8 @@ for h, (run, sample, target) in RUNS.items():
             f_lo = min(f_lo, np.min(r['f'] - r['fe']))
             f_hi = max(f_hi, np.max(r['f'] + r['fe']))
         span = max(f_hi - f_lo, 0.2)
-        ax3.set_ylim(f_lo - 0.08 * span, f_hi + 0.42 * span)
+        # the room above f keeps the first D0 star, on the right axis, clear of the f markers
+        ax3.set_ylim(f_lo - 0.08 * span, f_hi + 0.15 * span)
         if span > 0.5:
             step = 0.2
         else:
@@ -620,7 +621,7 @@ for h, (run, sample, target) in RUNS.items():
                           ms=MS_SPARSE + 2.0, capsize=1.0, mfc='none', mew=MEW, elinewidth=LW_THIN,
                           capthick=LW_THIN, zorder=4)
             d0_top = max(d0_top, y + e)
-        ax3r.set_ylim(0, d0_top * 1.30)
+        ax3r.set_ylim(0, d0_top * 1.05)
         ax3r.set_ylabel(r'$D_0$ ($10^{7}\ \AA^{2}\,$s$^{-1}$)')
 
         # one key box under the panels: t_w above Q
@@ -631,7 +632,7 @@ for h, (run, sample, target) in RUNS.items():
             save_fig(fig, os.path.join(HERE, FIG_NAMES[h]))
 
 
-# --- Figure S8: f and the fast mode of every group, against the waiting time --
+# --- SI Fig. S9: f and the fast mode of every group, against the waiting time -
 # Plotted against t_w, which only increases, so each line runs forward in time.
 def draw_against_time(ax, rows, y, e, color, marker, skip_low_f):
     """One quantity of every group of one temperature against t_w, joined in

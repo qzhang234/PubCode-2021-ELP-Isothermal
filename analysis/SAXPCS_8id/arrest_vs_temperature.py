@@ -1,11 +1,10 @@
-"""Figures 3 to 5 and SI Figs. S10 and S11: how arrest and assembly depend on temperature.
+"""Figures 3 to 5 and SI Fig. S10: how arrest and assembly depend on temperature.
 
 Writes, next to this script,
   Figure4_Arrest_vs_Temperature.pdf   Fig. 3: f against t_w and against the rescaled time t~
   Figure5_Shared_Temperature_Scaling.pdf   Fig. 4: the low-Q intensity against t~, and f against it
   Figure6_Enthalpy_Barrier.pdf        Fig. 5: the time to half arrest against T, with bands of slope
   FigureS11_Collapse_AllQ.pdf         SI Fig. S10: the collapse in the four higher Q bins
-  FigureS13_Half_Arrest_Ramp.pdf      SI Fig. S11: Fig. 5 with the heating ramp counted
 and prints the numbers the text quotes with them.
 
 Reads data_2021-3/ only.  The analysis choices are explained in analysis/README.md.
@@ -192,24 +191,19 @@ AMP_UNC, LXC_UNC, NEXP_UNC, TS_UNC = perr
 XC_UNC = np.exp(LXC) * LXC_UNC                   # s, carried from the uncertainty of ln t~_c
 CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[2]          # the same curve without rescaling
 
-# SI Fig. S10: each bin on its own, and each bin's t~_c at the T_s of Figure 3b
+# SI Fig. S10: each bin on its own, with T_s free as in Figure 3b
+PAR_BIN = []                          # (A, ln t~_c, n, T_s) of each bin
 TS_BIN = []
 TS_BIN_ERR = []
-XC_BIN = []
-XC_BIN_ERR = []
 GAIN = []
 for qi in range(len(QI)):
     p, perr, chi, n = fit_bin(qi)
+    PAR_BIN.append(p)
     TS_BIN.append(p[3])
     TS_BIN_ERR.append(perr[3])
     GAIN.append(np.sqrt(fit_bin(qi, ts_fixed=1e4)[2] / chi))
-    p_held, perr_held, chi_held, n_held = fit_bin(qi, ts_fixed=TS)
-    XC_BIN.append(np.exp(p_held[1]))
-    XC_BIN_ERR.append(np.exp(p_held[1]) * perr_held[1])
 TS_BIN = np.array(TS_BIN)
 TS_BIN_ERR = np.array(TS_BIN_ERR)
-XC_BIN = np.array(XC_BIN)
-XC_BIN_ERR = np.array(XC_BIN_ERR)
 
 print(f'\ncollapse at the lowest Q ({QVALS[Q0]:.5f} A^-1, {2 * np.pi / QVALS[Q0] / 10:.0f} nm), '
       f'all {len(RUNS)} holds ({N_Q0} groups):')
@@ -222,14 +216,12 @@ print(f'   residual {residual_scaled:.1f} fit uncertainties, against '
       f'{residual_flat:.1f} without rescaling '
       f'({residual_flat / residual_scaled:.1f}x better)')
 print(f'   rate ratio over 0.25 K: {np.exp(0.25 / TS):.1f}x; over 0.5 K: {np.exp(0.5 / TS):.1f}x')
-print('\nT_s collapsing each Q bin on its own, and each bin\'s t~_c at the T_s of Figure 3b:')
+print('\nT_s collapsing each Q bin on its own:')
 for k in range(len(QI)):
     q = QVALS[k]
     print(f'   Q = {q:.5f} A^-1 ({2 * np.pi / q / 10:4.0f} nm): T_s = {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f} K, '
-          f'residual {GAIN[k]:.1f}x better than unrescaled; t~_c = {XC_BIN[k]:6.0f} +/- {XC_BIN_ERR[k]:4.0f} s')
-print(f'   per-bin T_s range {TS_BIN.min():.2f}-{TS_BIN.max():.2f} K; '
-      f't~_c at {2 * np.pi / QVALS[-1] / 10:.0f} nm is {XC_BIN[-1] / XC_BIN[0]:.2f}x that at '
-      f'{2 * np.pi / QVALS[0] / 10:.0f} nm')
+          f'residual {GAIN[k]:.1f}x better than unrescaled')
+print(f'   per-bin T_s range {TS_BIN.min():.2f}-{TS_BIN.max():.2f} K')
 
 print('\nfirst group of each hold at the lowest Q, data - master curve:')
 for run, (T, t, F, E) in series.items():
@@ -243,14 +235,11 @@ print(f'28.00 C reaches f = 0.5 on this curve at t_w = {t_half_2800:.0f} s; '
 
 # --- the SAXS of the same groups, on the rescaled time axis of Figure 3b -------
 # T_s is never fitted to the SAXS: it is held at a value from the collapse of f.
-def saxs_log_points(ts, curves, ramp=False):
-    """log t~ and log I of every group in curves, t~ = t_w exp[(T - T0)/ts].
-    With ramp, every waiting time also counts ramp_time at ts."""
+def saxs_log_points(ts, curves):
+    """log t~ and log I of every group in curves, t~ = t_w exp[(T - T0)/ts]."""
     lx_parts = []
     ly_parts = []
     for T, t, I in curves.values():
-        if ramp:
-            t = t + ramp_time(T, ts)
         lx_parts.append(np.log(t * np.exp((T - T_REF) / ts)))
         ly_parts.append(np.log(I))
     return np.concatenate(lx_parts), np.concatenate(ly_parts)
@@ -262,12 +251,12 @@ def saxs_master(lx, ln_i_inf, ln_t_i, m):
     return ln_i_inf - np.log(1.0 + np.exp(-m * (lx - ln_t_i)))
 
 
-def fit_saxs(curves, ts, ramp=False):
+def fit_saxs(curves, ts):
     """Master-curve fit of the SAXS with curve_fit, the scaling temperature held at ts:
     (parameters (ln I_inf, ln t_I, m), their covariance, sum of squared residuals in
     ln I).  Unweighted, over every group in curves, so the covariance is scaled by
     the scatter of ln I about the curve."""
-    lx, ly = saxs_log_points(ts, curves, ramp)
+    lx, ly = saxs_log_points(ts, curves)
     I_top = float(np.max(np.exp(ly)))
     p0 = [np.log(1.2 * I_top), np.log(1e4), 1.0]
     lo = [np.log(0.1 * I_top), 0.0, 0.2]
@@ -549,78 +538,24 @@ bend = ln_arrhenius - (slope_axis * T_AXIS + intercept_axis)
 print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA / 1e6:.2f} MJ/mol is straight to within '
       f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
 
-# --- the ramp before t_w = 0 (SI Fig. S11) ------------------------------------
-# If the temperature scaling of Figure 3b also held on the 0.1 C/min ramp, the ramp
-# adds ramp_time(T, T_s) to every waiting time.  T_s is refitted with that time
-# included, and no parameter is added (analysis/README.md).
-params_ramp, perr_ramp, CHI_RAMP, n_ramp = fit_bin(Q0, ramp=True)
+# --- the ramp before t_w = 0 (Methods) ------------------------------------------
+# A check on the waiting-time origin.  If the temperature scaling of Figure 3b also
+# held on the 0.1 C/min ramp, the ramp adds ramp_time(T, T_s) to every waiting time.
+# T_s is refitted with that time included, and no parameter is added (analysis/README.md).
+params_ramp, perr_ramp, chi_ramp, n_ramp = fit_bin(Q0, ramp=True)
 TS_RAMP = params_ramp[3]
 TS_RAMP_UNC = perr_ramp[3]
-TS_BIN_RAMP = []
-TS_BIN_RAMP_ERR = []
-for qi in range(len(QI)):
-    p, perr, chi, n = fit_bin(qi, ramp=True)
-    TS_BIN_RAMP.append(p[3])
-    TS_BIN_RAMP_ERR.append(perr[3])
-TS_BIN_RAMP = np.array(TS_BIN_RAMP)
-TS_BIN_RAMP_ERR = np.array(TS_BIN_RAMP_ERR)
 EA_RAMP = R_GAS * T_MEAN**2 / TS_RAMP
 EA_RAMP_UNC = EA_RAMP * TS_RAMP_UNC / TS_RAMP
 
 print('\nthe ramp before t_w = 0, if the temperature scaling of Figure 3b held on it too:')
 for T in sorted(RAMP):
-    t_ramp, below = RAMP[T]
-    last_kelvin = below >= -1.0
-    heating_rate = xpcs_fit.fit_line(t_ramp[last_kelvin], below[last_kelvin])[0] * 60   # C/min, from the slope
-    rate = np.exp(below / TS_RAMP)
-    parts = []
-    for span in (0.25, 0.5, 1.0):
-        near = below >= -span
-        parts.append(f'{trapezoid(rate[near], t_ramp[near]):.0f} s from the last {span} K')
-    print(f'   {T:.2f} C: recorded from {-t_ramp[0] / 60:.1f} min before t_w = 0 at {T + below[0]:.2f} C, '
-          f'{heating_rate:.3f} C/min over the last 1 K; adds {ramp_time(T, TS):.0f} s at T_s = {TS:.3f} K and '
-          f'{ramp_time(T, TS_RAMP):.0f} s at {TS_RAMP:.3f} K ({", ".join(parts)}); T_s/rate = '
-          f'{TS_RAMP / heating_rate * 60:.0f} s')
+    print(f'   {T:.2f} C: the ramp adds {ramp_time(T, TS_RAMP):.0f} s to every t_w at T_s = {TS_RAMP:.3f} K')
 print(f'   lowest Q with the ramp included: T_s = {TS_RAMP:.3f} +/- {TS_RAMP_UNC:.3f} K (without: {TS:.3f} +/- '
-      f'{TS_UNC:.3f} K), t~_c = {np.exp(params_ramp[1]):.0f} s, n = {params_ramp[2]:.2f}, A = {params_ramp[0]:.3f}; '
-      f'residual {np.sqrt(CHI_RAMP / (n_ramp - 4)):.1f} fit uncertainties (without: {residual_scaled:.1f})')
-print(f'   enthalpy barrier = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol = {EA_RAMP / (R_GAS * T_MEAN):.0f} k_B T '
-      f'(without: {EA / 1e6:.2f}), {EA_RAMP / DH_CHAIN_HI:.1f}-{EA_RAMP / DH_CHAIN_LO:.1f}x the transition enthalpy of '
-      f'one chain, '
-      f'{DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol (without: {EA / DH_CHAIN_HI:.1f}-{EA / DH_CHAIN_LO:.1f}x)')
-for k in range(len(QI)):
-    print(f'   Q = {QVALS[k]:.5f} A^-1: T_s = {TS_BIN_RAMP[k]:.3f} +/- {TS_BIN_RAMP_ERR[k]:.3f} K '
-          f'(without: {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f})')
-
-# The SAXS with the ramp counted in its waiting times as well, at the T_s refitted above
-scatter_ramp = scatter_percent(fit_saxs(saxs, TS_RAMP, ramp=True)[2], N_SAXS)
-print(f'   SAXS band intensity with the ramp included, at {TS_RAMP:.3f} K: scatter {scatter_ramp:.0f}% (rms), '
-      f'against {SAXS_SCATTER:.0f}% without the ramp at {TS:.3f} K and {SAXS_SCATTER_FLAT:.0f}% without rescaling')
-
-# The half-arrest times with the ramp included, and one band of slopes that
-# holds both readings of the five Q bins, with and without the ramp.
-HALF_ADDED = np.array([ramp_time(T, TS_RAMP) for T in HALF_T])
-HALF_TIME_RAMP = HALF_TIME + HALF_ADDED
-TS_THREE_RAMP = -1.0 / xpcs_fit.fit_line(HALF_T, np.log(HALF_TIME_RAMP))[0]
-TS_BOTH_LO = float(min(TS_BAND_LO, np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR)))
-TS_BOTH_HI = float(max(TS_BAND_HI, np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR)))
-EA_BOTH_LO = R_GAS * T_MEAN**2 / TS_BOTH_HI
-EA_BOTH_HI = R_GAS * T_MEAN**2 / TS_BOTH_LO
-TIME_COMMON_BOTH = float(np.exp(np.mean(np.log(np.concatenate([HALF_TIME, HALF_TIME_RAMP])))))
-cells = []
-for k in range(len(HALF_T)):
-    cells.append(f'{HALF_T[k]:.2f} C {HALF_TIME[k]:.0f} -> {HALF_TIME_RAMP[k]:.0f} s '
-                 f'(+{100 * HALF_ADDED[k] / HALF_TIME[k]:.1f}%)')
-print('   half-arrest times with the ramp included: ' + '; '.join(cells))
-print(f'   {HALF_TIME_RAMP[0] / HALF_TIME_RAMP[-1]:.1f}-fold over 0.5 K (without: {HALF_TIME[0] / HALF_TIME[-1]:.1f}); '
-      f'the three alone: T_s {TS_THREE_RAMP:.3f} K = enthalpy barrier {R_GAS * T_MEAN**2 / TS_THREE_RAMP / 1e6:.2f} MJ/mol, '
-      f'the middle point {100 * (HALF_TIME_RAMP[1] / np.sqrt(HALF_TIME_RAMP[0] * HALF_TIME_RAMP[2]) - 1):+.1f}% '
-      f'off the line through the outer two')
-print(f'   the five Q bins with the ramp included: T_s {np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR):.3f}-'
-      f'{np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR):.3f} K')
-print(f'   SI Fig. S11: band of the five Q bins for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = '
-      f'enthalpy barrier {EA_BOTH_LO / 1e6:.2f}-{EA_BOTH_HI / 1e6:.2f} MJ/mol; '
-      f'both bands through ({T_COMMON:.2f} C, {TIME_COMMON_BOTH:.0f} s)')
+      f'{TS_UNC:.3f} K)')
+print(f'   enthalpy barrier = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol (without: {EA / 1e6:.2f} +/- '
+      f'{EA_UNC / 1e6:.2f}), lower by {(EA - EA_RAMP) / EA_UNC:.1f} times the uncertainty; '
+      f'{EA_RAMP / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain (without: {EA / DH_CHAIN_HI:.1f}x)')
 
 # --- the low-Q intensity of each fitted group (Figure 4b) ---------------------
 # f and the intensity of a group are paired by the group midpoint.  No rescaling
@@ -873,80 +808,38 @@ heat_label(ax3, TIME_COMMON, (28.13, 4.2e2))
 save_fig(fig_b, os.path.join(HERE, 'Figure6_Enthalpy_Barrier.pdf'))
 
 # ---- SI Fig. S10 ---------------------------------------------------------------
-fig2 = plt.figure(figsize=(DOUBLE_COL, 6.9))
-gs2 = GridSpec(3, 4, figure=fig2, left=0.072, right=0.988, top=0.965, bottom=0.115,
-               wspace=0.42, hspace=0.45, height_ratios=[1.0, 1.0, 0.85])
+# Figure 3 again for each of the four higher Q bins: f against t_w, then against
+# t~ with the T_s fitted to that bin alone, which is written in the panel.
+fig2 = plt.figure(figsize=(DOUBLE_COL, 4.9))
+gs2 = GridSpec(2, 4, figure=fig2, left=0.072, right=0.988, top=0.951, bottom=0.161,
+               wspace=0.42, hspace=0.45)
 raw_axes = []
 collapsed_axes = []
 for k in range(4):
     qi = k + 1                        # the four higher Q bins
+    amp_bin, lxc_bin, n_bin, ts_bin = PAR_BIN[qi]
     a_raw = fig2.add_subplot(gs2[0, k])
     a_col = fig2.add_subplot(gs2[1, k])
     raw_panel(a_raw, qi)
     a_raw.set_xticks([0, 4000, 8000])  # five labels crowd these narrow panels
     a_raw.set_title(f'$Q$ = {QVALS[qi]:.5f} ' + r'$\AA^{-1}$', fontsize=plt.rcParams['font.size'])
     for run, (T, t, F, E) in series.items():
-        a_col.errorbar(t * np.exp((T - T_REF) / TS), F[:, qi], yerr=E[:, qi], fmt='o',
+        a_col.errorbar(t * np.exp((T - T_REF) / ts_bin), F[:, qi], yerr=E[:, qi], fmt='o',
                        color=COLORS[run], ms=MS, mfc='none', mew=MEW, ls='none',
                        elinewidth=LW_THIN, capsize=1.0, capthick=LW_THIN, zorder=3)
-    xb = fit_bin(qi, ts_fixed=TS)[0]
     xt = np.logspace(2.7, 5.0, 300)
-    a_col.plot(xt, master(xt, xb[0], xb[1], xb[2]), color='0.35', lw=LW_DATA, zorder=2)
+    a_col.plot(xt, master(xt, amp_bin, lxc_bin, n_bin), color='0.35', lw=LW_DATA, zorder=2)
     a_col.set_xscale('log')
     a_col.set_xlim(5e2, 1e5)
     a_col.set_ylim(YLIM_F)
     a_col.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
     a_col.set_ylabel(r'Fast Fraction, $f$')
+    # two lines, so that the text stays left of the fall of the master curve
+    a_col.text(0.05, 0.06, f'$T_s$ = {TS_BIN[qi]:.3f}\n$\\pm$ {TS_BIN_ERR[qi]:.3f} K', transform=a_col.transAxes,
+               ha='left', va='bottom')
     add_minor_grid(a_col)
     raw_axes.append(a_raw)
     collapsed_axes.append(a_col)
-
-# (i) T_s collapsing each bin on its own, against Q; the line and band are Figure 3b
-axts = fig2.add_subplot(gs2[2, 0:2])
-axts.fill_between([3.2, 8.0], TS - TS_UNC, TS + TS_UNC, color='crimson', alpha=0.15, lw=0, zorder=0)
-axts.axhline(TS, color='crimson', lw=LW_DATA, zorder=1)
-for k in range(len(QI)):
-    axts.errorbar(QVALS[k] * 1e3, TS_BIN[k], yerr=TS_BIN_ERR[k], fmt='o', color='0.15', ms=MS,
-                  mfc='none', mew=MEW, elinewidth=LW_THIN, capsize=1.5, capthick=LW_THIN,
-                  ls='none', zorder=3)
-axts.set_xlim(3.2, 8.0)
-axts.set_ylim(0.0, 0.40)
-axts.set_xlabel(r'$Q$ ($10^{-3}$ $\AA^{-1}$)')
-axts.set_ylabel(r'$T_s$ (K)')
-add_minor_grid(axts)
-
-# (j) each bin's time scale at the T_s of Figure 3b, against Q
-axxc = fig2.add_subplot(gs2[2, 2:4])
-for k in range(len(QI)):
-    axxc.errorbar(QVALS[k] * 1e3, XC_BIN[k] / 1e4, yerr=XC_BIN_ERR[k] / 1e4, fmt='o', color='0.15',
-                  ms=MS, mfc='none', mew=MEW, elinewidth=LW_THIN, capsize=1.5, capthick=LW_THIN,
-                  ls='none', zorder=3)
-axxc.set_xlim(3.2, 8.0)
-axxc.set_ylim(0, 3.2)
-axxc.set_xlabel(r'$Q$ ($10^{-3}$ $\AA^{-1}$)')
-axxc.set_ylabel(r'$\tilde{t}_c$ ($10^{4}$ s)')
-add_minor_grid(axxc)
-label_panels(raw_axes + collapsed_axes + [axts, axxc])
+label_panels(raw_axes + collapsed_axes)
 key_rows(fig2, [(T_TITLE, temperature_handles())], y=0.005)
 save_fig(fig2, os.path.join(HERE, 'FigureS11_Collapse_AllQ.pdf'))
-
-# ---- SI Fig. S11 --------------------------------------------------------------
-# Figure 5 again: stars are the times counted from arrival at the target, dots
-# the same times with the ramp included.
-fig5 = plt.figure(figsize=(SINGLE_COL, 3.1))
-cx = fig5.add_axes([0.165, 0.27, 0.805, 0.705])
-slope_bands(cx, (TS_BOTH_LO, TS_BOTH_HI), TIME_COMMON_BOTH)
-DOT_MS = 2.5
-for k in range(len(HALF_T)):
-    run = run_of(HALF_T[k])
-    cx.plot([HALF_T[k], HALF_T[k]], [HALF_TIME[k], HALF_TIME_RAMP[k]], color=COLORS[run], lw=LW_DATA, zorder=4)
-    cx.plot(HALF_T[k], HALF_TIME_RAMP[k], 'o', color=COLORS[run], ms=DOT_MS, zorder=6)
-    half_star(cx, HALF_T[k], HALF_TIME[k], run)
-half_arrest_axes(cx, (5e2, 1.2e4))
-barrier_label(cx, (TS_BOTH_LO, TS_BOTH_HI), TIME_COMMON_BOTH, (28.47, 5.2e3))
-heat_label(cx, TIME_COMMON_BOTH, (28.13, 6.2e2))
-star_from_arrival = Line2D([], [], ls='none', marker='*', color='k', mfc='none', mew=STAR_MEW, ms=STAR_MS,
-                           label='from arrival at the target')
-dot_with_ramp = Line2D([], [], ls='none', marker='o', color='k', ms=DOT_MS, label='with the ramp included')
-key_rows(fig5, [('Half arrest, counted', [star_from_arrival]), ('', [dot_with_ramp])], y=0.005)
-save_fig(fig5, os.path.join(HERE, 'FigureS13_Half_Arrest_Ramp.pdf'))

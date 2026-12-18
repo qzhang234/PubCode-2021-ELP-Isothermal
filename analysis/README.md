@@ -6,8 +6,8 @@ and writes, the order to run them, and the analysis in brief.
 
 This file holds the detail behind that outline: the reason for each analysis
 choice, and how the committed data were produced from the raw frames. The
-Supplementary Information gives the evidence for the choices; the numbers
-quoted here are ones the scripts print. Paths are relative to the repository
+Methods of the paper state the choices; the numbers quoted here are ones the
+scripts print. Paths are relative to the repository
 root unless a folder is named.
 
 - **`common/`** -- `figure_style.py`, the figure style every plotting script
@@ -36,12 +36,11 @@ with `scipy.optimize.curve_fit` and `absolute_sigma=False`: a quoted
 uncertainty is one standard deviation from the covariance matrix, multiplied by
 the reduced chi^2 of the fit. Straight lines with equal weights and no quoted
 uncertainty go through `fit_line()`: the PIN-diode calibration, the line
-through the three half-arrest times, the heating rate over the last 1 K of each
-ramp, the Q exponent of the released tau_fast, the Q exponent of the low-Q
+through the three half-arrest times, the Q exponent of the released tau_fast, the Q exponent of the low-Q
 excess of the earlier 6 °C measurement of loading D8, and the check that an
 Arrhenius time is straight on the temperature axis of Fig. 5. The slope of the
 flux control (`Rad_Dam_Check/`) is fitted through the origin the same way. On
-the calibration, the four ramps and the three half-arrest times, the slope from
+the calibration and the three half-arrest times, the slope from
 `curve_fit` agrees with the closed-form least-squares slope to better than
 1 part in 10^8. The background coefficient that makes a 6 °C reference
 flattest is not fitted: it is found by a scan over a grid of coefficients
@@ -123,7 +122,7 @@ low and are not flat in delay, and before the bin of a stuck pixel at
 fixed in every g2 fit; its uncertainty, 0.3% of the value, is not carried into
 the fits.
 
-**The correlation-function fit** (`xpcs_fit.py`; Supplementary Notes 4.1-4.3).
+**The correlation-function fit** (`xpcs_fit.py`; Methods of the paper).
 Equation 2 is fitted to the five lowest dynamic Q bins, 0.00359-0.00756 A^-1
 (175-83 nm); above them the intensity has fallen by more than an order of
 magnitude and g2 is dominated by counting noise. Within a group, f and
@@ -174,7 +173,7 @@ triangles. The script prints the RTD range of each ~20 C reference
 each isothermal experiment) and the number of groups at the target and fitted.
 
 **The temperature collapse and the SAXS on the same rescaled time axis**
-(`arrest_vs_temperature.py`; Supplementary Notes 5.1 and 5.2). f at the lowest Q of all 34
+(`arrest_vs_temperature.py`; Methods of the paper). f at the lowest Q of all 34
 groups is fitted with one master curve, f = f_0 / [1 + (t~/t~_c)^n] (f_0 is `A` in the script) with
 t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty
 (1/sigma_f^2, as in the g2 fits). This form is a generalized Lorentzian: a Lorentzian with a free
@@ -186,7 +185,8 @@ deviation from the covariance matrix with `absolute_sigma=False`: the
 covariance is multiplied by the reduced chi^2 (876 at the lowest Q), as in
 every fit of the repository. The uncertainty of t~_c is
 carried from that of ln t~_c as t~_c * s.d.(ln t~_c). Each higher Q bin is
-collapsed on its own the same way. The low-Q
+collapsed on its own the same way; Supplementary Fig. 10 draws each one against
+the t~ of its own T_s, with that T_s written in the panel. The low-Q
 intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
 0.004-0.008 A^-1, the length scales of the fitted bins, where I(Q) grows most;
 every group at the target is used, fitted or not. The master curve of the
@@ -218,7 +218,7 @@ interpolated linearly between the two groups that bracket it. The script also
 prints the same reading for thresholds of 0.3 to 0.7.
 
 **The time to half arrest against temperature, and arrest against structure**
-(`arrest_vs_temperature.py`; Supplementary Notes 6.5 and 5.3). Fig. 5 plots the three
+(`arrest_vs_temperature.py`). Fig. 5 plots the three
 measured half-arrest times on a logarithmic axis against T. Both bands of
 slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
@@ -236,7 +236,7 @@ down to f = 0, which it approaches as the intensity approaches I_inf. Figs. 3 an
 5.0 in rather than 7.0 in, so that their two panels come out square
 (`DOUBLE_COL_NARROW` in `figure_style.py`); Fig. 5 is a single panel at the single-column width.
 
-**The enthalpy barrier** (`arrest_vs_temperature.py`; Supplementary Notes 6.1 to 6.3).
+**The enthalpy barrier** (`arrest_vs_temperature.py`; Supplementary Notes 5 and 6).
 Over the 0.75 K spanned, the rescaling exp[(T - T0)/T_s] and the rate of a
 thermally activated step, k = kappa (k_B T/h) exp(dS/R) exp(-dH/RT) (Eq. 7
 of the paper, with dG = dH - T dS), have the same slope d ln(rate)/dT when kappa is constant
@@ -249,23 +249,18 @@ With the transition-state prefactor k_B T/h the barrier is RT smaller; the
 script prints that value too. In Fig. 5 the band for the transition enthalpy
 of one chain is purple, a hue none of the four temperatures uses.
 
-**The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 6.6,
-Supplementary Fig. 11). t_w counts from arrival at the target, but the
-0.1 °C/min ramp from 20 °C comes first. `ramp_time(T, T_s)` integrates
-exp[(T_RTD - T)/T_s] over the RTD readings of `trace_2021-3.csv` up to
-t_w = 0 (trapezoid rule, one reading per acquisition): the time, counted at the
-target temperature, that the rescaled time would advance on the ramp if the same T_s
-held there. It comes to T_s divided by the heating rate, 160-161 s at
-T_s = 0.269 K, and does not depend on T0. With `ramp=True`, `fit_bin` adds that
-time to every t_w at each T_s it tries, so T_s and the added time are fitted
-together and no parameter is added; the uncertainties come from the scaled
-covariance as without the ramp. With `ramp=True`, `fit_saxs` adds the same time
-to the waiting times of the low-Q intensity, at the T_s refitted to f.
-Supplementary Fig. 11 redraws Fig. 5 with both readings. Its gray band runs
-from the lowest per-bin T_s less its s.d. to the highest plus its s.d., over
-both readings (0.247-0.297 K), and both bands pass through the mean
-temperature of the three samples and the geometric mean of their six
-half-arrest times.
+**The ramp before t_w = 0** (`arrest_vs_temperature.py`; Methods of the paper).
+t_w counts from arrival at the target, but the 0.1 °C/min ramp from 20 °C comes
+first. `ramp_time(T, T_s)` integrates exp[(T_RTD - T)/T_s] over the RTD
+readings of `trace_2021-3.csv` up to t_w = 0 (trapezoid rule, one reading per
+acquisition): the time, counted at the target temperature, that the rescaled
+time would advance on the ramp if the same T_s held there. It does not depend
+on T0. With `ramp=True`, `fit_bin` adds that time to every t_w at each T_s it
+tries, so T_s and the added time are fitted together and no parameter is
+added; the uncertainties come from the scaled covariance as without the ramp.
+The script refits the lowest Q this way and prints the added time (160-161 s),
+T_s (0.269 +/- 0.008 K) and the enthalpy barrier (2.81 +/- 0.08 MJ/mol) with
+the ramp included.
 
 **Robustness** (`general_model_check.py`, `make robustness`). The collapse is
 repeated with f from five versions of the fit, listed in the script's
@@ -393,9 +388,9 @@ its input and output on its own directory and runs from any working directory.
 
 | Script | Prints | Run by |
 |---|---|---|
-| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Notes 3 and 4: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Notes 6.4 and 6.9 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, the enthalpy barrier and the half-arrest times refitted to include it (Supplementary Fig. 11), and the f and intensity pairs of Fig. 4b | `make figures` |
-| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 3.4 and 4.3); about six minutes | `make robustness` |
+| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2, in the Methods and in Supplementary Note 3: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Note 7 and Supplementary Table 1; the bond number is printed only and is not quoted in the paper; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s and the enthalpy barrier refitted to include it (Methods), and the f and intensity pairs of Fig. 4b | `make figures` |
+| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Methods and Supplementary Note 3.4); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast with its uncertainty, beta = 0.1413 +/- 0.0004, its change across the band from a straight line, and the lower value of the five fitted bins (with Supplementary Fig. 4) | `make figures` |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 2 | `make figures` |
 | `analysis/Rad_Dam_Check/Flux_Cal.py` | the raw flux for the recorded PIN-diode reading | by hand |

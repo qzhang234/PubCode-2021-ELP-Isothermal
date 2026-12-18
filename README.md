@@ -18,7 +18,7 @@ make papers     # compile main.pdf and si.pdf into manuscript/build/
 make submission # standalone LaTeX sources with embedded references and figures, as one zip
 make all        # figures + papers
 make check      # report undefined citations / references / missing figures
-make robustness # recompute the robustness numbers of Supplementary Notes 3.4 and 4.3 (no figure)
+make robustness # recompute the robustness numbers of the Methods and Supplementary Note 3.4 (no figure)
 make clean      # remove LaTeX aux files, keep the PDFs
 ```
 
@@ -44,7 +44,7 @@ frames recorded in 2 s; t_w is the waiting time at the target temperature.
 analysis/SAXPCS_8id/data_2021-3/               committed; everything below runs from here
     --> contrast_2021-3.py            --> Supplementary Fig. 4
     --> temperature_series_2021-3.py  --> Fig. 2, Supplementary Figs. 5-9
-    --> arrest_vs_temperature.py      --> Figs. 3 to 5, Supplementary Figs. 10 and 11
+    --> arrest_vs_temperature.py      --> Figs. 3 to 5, Supplementary Fig. 10
     --> general_model_check.py        --> numbers on stdout
 abs_xsec.py constants                 --> calibration_figure.py   --> Supplementary Fig. 3
 analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Supplementary Fig. 2
@@ -119,7 +119,6 @@ directories on `TEXINPUTS`.
 | Supplementary Figs. 5-8 | `analysis/SAXPCS_8id/FigureS7_Temperature_2800.pdf` to `FigureS10_Temperature_2875.pdf`, one per temperature | `temperature_series_2021-3.py` | `data_2021-3/` |
 | Supplementary Fig. 9 | `analysis/SAXPCS_8id/FigureS12_Fast_Mode.pdf` | `temperature_series_2021-3.py` | `data_2021-3/` |
 | Supplementary Fig. 10 | `analysis/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
-| Supplementary Fig. 11 | `analysis/SAXPCS_8id/FigureS13_Half_Arrest_Ramp.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 
 Fig. 2 is the top row of Supplementary Fig. 7: the same 28.50 °C fits, drawn
 twice by one script.
@@ -128,9 +127,9 @@ Some numbers in the text come from scripts that print them rather than draw:
 
 | Script | Prints | Run by |
 |---|---|---|
-| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Notes 3 and 4 | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curves, the half-arrest times, the enthalpy barrier and its comparison with published calorimetry (Supplementary Notes 5 and 6, Supplementary Table 1) | `make figures` |
-| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 3.4 and 4.3); about six minutes | `make robustness` |
+| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2, in the Methods and in Supplementary Note 3 | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curves, the half-arrest times, the enthalpy barrier and its comparison with published calorimetry (Supplementary Notes 5 to 7, Supplementary Table 1) | `make figures` |
+| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Methods and Supplementary Note 3.4); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast and its uncertainty (Supplementary Note 3.4) | `make figures` |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 2 | `make figures` |
 | `analysis/Rad_Dam_Check/Flux_Cal.py` | the raw flux for the recorded PIN-diode reading | by hand |
@@ -151,7 +150,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── data_2021-3/                  committed reduced data (127 MB): 85 averaged NeXus files
 │   │   │                                 and trace_2021-3.csv, one row per acquisition
 │   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Supplementary Figs. 5-9
-│   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 to 5, Supplementary Figs. 10 and 11
+│   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 to 5, Supplementary Fig. 10
 │   │   ├── calibration_figure.py         figure script: Supplementary Fig. 3
 │   │   ├── general_model_check.py        robustness numbers, no figure
 │   │   ├── contrast_2021-3.py            figure script: Supplementary Fig. 4, the speckle contrast

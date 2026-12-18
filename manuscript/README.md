@@ -28,7 +28,7 @@ live under `analysis/`:
 | Figure name in `.tex` | Actual location |
 |---|---|
 | `Setup.pdf` (Fig. 1), `FigureS1b_SDS_PAGE.png` | `manuscript/figures/` |
-| `Figure3_Isothermal_SAXPCS.pdf`, `Figure4_Arrest_vs_Temperature.pdf`, `Figure5_Shared_Temperature_Scaling.pdf`, `Figure6_Enthalpy_Barrier.pdf`, `FigureS2_Calibration.pdf`, `FigureS3_Contrast.pdf`, `FigureS7`-`S10_Temperature_*.pdf`, `FigureS11_Collapse_AllQ.pdf`, `FigureS12_Fast_Mode.pdf`, `FigureS13_Half_Arrest_Ramp.pdf` | `analysis/SAXPCS_8id/` |
+| `Figure3_Isothermal_SAXPCS.pdf`, `Figure4_Arrest_vs_Temperature.pdf`, `Figure5_Shared_Temperature_Scaling.pdf`, `Figure6_Enthalpy_Barrier.pdf`, `FigureS2_Calibration.pdf`, `FigureS3_Contrast.pdf`, `FigureS7`-`S10_Temperature_*.pdf`, `FigureS11_Collapse_AllQ.pdf`, `FigureS12_Fast_Mode.pdf` | `analysis/SAXPCS_8id/` |
 | `FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/` |
 
 The file names carry an earlier numbering; the printed numbers come from the
@@ -47,7 +47,7 @@ so each loads `xr` and imports the other under a prefix:
 `\externaldocument[SI-]{build/si}` in `main.tex` and
 `\externaldocument[MT-]{build/main}` in `si.tex`. A reference across documents
 therefore reads `Supplementary Fig.~\ref*{SI-fig:collapse}` or
-`Supplementary Note~\ref*{SI-sec:scaling}` in the main text, or
+`Supplementary Note~\ref*{SI-sec:ea}` in the main text, or
 `Fig.~\ref*{MT-fig:xpcs}a` in the SI. The starred `\ref*` prints the number
 without a hyperlink: the target lives in the other PDF, so a link would point
 nowhere, and pdfTeX warns about each one.

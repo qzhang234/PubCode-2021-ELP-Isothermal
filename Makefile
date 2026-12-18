@@ -6,7 +6,7 @@
 #   make submission package standalone LaTeX sources with embedded references
 #   make all        figures + papers
 #   make check      report undefined citations / references / missing figures
-#   make robustness recompute the robustness numbers of the Supplementary Notes (no figure)
+#   make robustness recompute the robustness numbers of the Methods and Supplementary Note 3.4 (no figure)
 #   make clean      remove LaTeX aux files (keeps the PDFs)
 #
 # Figure 1 (Setup.pdf) is the approved illustrator schematic and is NOT
@@ -51,7 +51,7 @@ export MKL_CBWR := COMPATIBLE
 # The file names keep an earlier numbering; the printed numbers come from the
 # labels in main.tex and si.tex.  Figure3_* is Fig. 2, Figure4_* Fig. 3,
 # Figure5_* Fig. 4, Figure6_* Fig. 5, FigureS6 Fig. S2, FigureS2 Fig. S3, FigureS3 Fig. S4,
-# FigureS7-S10 Figs. S5-S8, FigureS12 Fig. S9, FigureS11 Fig. S10 and FigureS13 Fig. S11.
+# FigureS7-S10 Figs. S5-S8, FigureS12 Fig. S9 and FigureS11 Fig. S10.
 F_CALIB   := $(ANA)/SAXPCS_8id/FigureS2_Calibration.pdf
 F_CONTRAST := $(ANA)/SAXPCS_8id/FigureS3_Contrast.pdf
 F_RAD     := $(ANA)/Rad_Dam_Check/FigureS6_Flux_Control.pdf
@@ -64,8 +64,7 @@ F_TSERIES := $(ANA)/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf \
 F_ARREST  := $(ANA)/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf \
              $(ANA)/SAXPCS_8id/Figure5_Shared_Temperature_Scaling.pdf \
              $(ANA)/SAXPCS_8id/Figure6_Enthalpy_Barrier.pdf \
-             $(ANA)/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf \
-             $(ANA)/SAXPCS_8id/FigureS13_Half_Arrest_Ramp.pdf
+             $(ANA)/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf
 
 FIGURES :=$(F_CALIB) $(F_CONTRAST) $(F_RAD) $(F_TSERIES) $(F_ARREST)
 
@@ -99,7 +98,7 @@ $(F_TSERIES) &: $(ANA)/SAXPCS_8id/temperature_series_2021-3.py $(ANA)/SAXPCS_8id
                 $(TSERIES_DATA) $(COMMON) $(XFIT) $(NEXUS) $(SERIES)
 	cd $(ANA)/SAXPCS_8id && $(PY) temperature_series_2021-3.py
 
-# Figs. 3 to 5 and Figs. S10 and S11, from the four isothermal experiments
+# Figs. 3 to 5 and Fig. S10, from the four isothermal experiments
 $(F_ARREST) &: $(ANA)/SAXPCS_8id/arrest_vs_temperature.py $(ANA)/SAXPCS_8id/abs_xsec.py \
              $(TSERIES_DATA) $(COMMON) $(XFIT) $(NEXUS) $(SERIES)
 	cd $(ANA)/SAXPCS_8id && $(PY) arrest_vs_temperature.py
@@ -185,12 +184,11 @@ check:
 	@grep -hE "No file|not found" $(BUILD)/*.log 2>/dev/null | grep -iE '\.pdf|\.png' || true
 	@echo "== done (no lines under a heading means clean) =="
 
-# --- the robustness check of Supplementary Notes 3.4 and 4.3 -----------------
+# --- the robustness check of the Methods and Supplementary Note 3.4 ---------
 # Numbers only; this one draws nothing, so it is a prerequisite of nothing and
 # `make all` does not run it.  It refits all 34 groups five ways (listed in its
-# docstring) and takes about six minutes.  Run it when those Supplementary
-# Notes are rewritten or the 2021-3 data are reprocessed, and paste its output
-# into them.
+# docstring) and takes about six minutes.  Run it when that text is
+# rewritten or the 2021-3 data are reprocessed, and paste its output into it.
 robustness:
 	cd $(ANA)/SAXPCS_8id && $(PY) general_model_check.py
 
