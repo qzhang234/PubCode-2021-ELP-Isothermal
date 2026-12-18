@@ -41,33 +41,24 @@ RUNS = {'H0402_D8_280C10p': 28.00, 'H0407_D6_282C10p': 28.25,
 
 # The contrast every figure uses (the plateau of the static standard), and the
 # lower value the same standard reads over the five fitted bins.
-BETA = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')
-with h5py.File(STANDARD, 'r') as hf:
-    tau_std, g2_std, g2e_std, q_std = read_g2(hf)
-levels = np.zeros(len(QI))
-weights = np.zeros(len(QI))
-for k in range(len(QI)):
-    level, level_err = xpcs_fit.flat_level(tau_std, g2_std[:, QI[k]], g2e_std[:, QI[k]])
-    levels[k] = level - 1
-    weights[k] = 1 / level_err ** 2
-BETA_LOW = float(np.sum(weights * levels) / np.sum(weights))
-print(f'beta over the fitted bins: {BETA_LOW:.4f}, {100 * (BETA_LOW / BETA - 1):+.1f}% against {BETA:.4f}')
+BETA = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')[0]
+q_std, beta_std, beta_std_err = xpcs_fit.contrast_by_bin(STANDARD)
+BETA_LOW, BETA_LOW_ERR = xpcs_fit.fit_constant(beta_std[QI], beta_std_err[QI])
+print(f'beta over the fitted bins: {BETA_LOW:.4f} +/- {BETA_LOW_ERR:.4f}, '
+      f'{100 * (BETA_LOW / BETA - 1):+.1f}% against {BETA:.4f}')
 
 
 def fits(tau, g2, g2e, q):
     """The five versions of the fit of one group, or None if Equation 2 itself
     fails the chi^2 limit."""
-    xpcs_fit.CONTRAST = BETA
     out = {}
-    out['diff'] = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, model='diffusive')
+    out['diff'] = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, BETA, model='diffusive')
     if out['diff'] is None or out['diff']['red_chi2'] >= CHI2_MAX:
         return None
-    out['seeded'] = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, model='general')
-    out['default'] = xpcs_fit.fit_g2_global(tau, g2, g2e, QI)        # p_fast starts at 0.5
-    out['p05'] = xpcs_fit.fit_g2_diffusive(tau, g2, g2e, QI, q, p1_fixed=0.5)
-    xpcs_fit.CONTRAST = BETA_LOW
-    out['beta_low'] = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, model='diffusive')
-    xpcs_fit.CONTRAST = BETA
+    out['seeded'] = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, BETA, model='general')
+    out['default'] = xpcs_fit.fit_model('general', tau, g2, g2e, QI, q, BETA)  # p_fast starts at 0.5
+    out['p05'] = xpcs_fit.fit_model('diffusive', tau, g2, g2e, QI, q, BETA, p1_fixed=0.5)
+    out['beta_low'] = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, BETA_LOW, model='diffusive')
     return out
 
 
@@ -111,7 +102,7 @@ def collapse(rows):
     T = np.array([r['T'] for r in rows])
     t = np.array([r['tw'] for r in rows])
     f = np.array([r['f'][Q0] for r in rows])
-    e = np.clip([r['f_err'][Q0] for r in rows], 0.01, None)
+    e = np.array([r['f_err'][Q0] for r in rows])
     x = np.vstack([T, t])           # the x data: T (C) and t_w (s) of each point
 
     # curve_fit calls this with x and each trial set of parameters
@@ -120,7 +111,7 @@ def collapse(rows):
         return A / (1 + (xs / np.exp(lxc)) ** n)
 
     p, cov = curve_fit(model, x, f, p0=[0.25, np.log(2e4), 3.5, 0.93], sigma=e,
-                       absolute_sigma=False, bounds=([0.05, 0.0, 0.3, 0.5], [3.0, 25.0, 12.0, 1.3]),
+                       absolute_sigma=False, bounds=([0.05, 0.0, 0.3, 0.5], [3.0, 25.0, np.inf, 1.3]),
                        max_nfev=40000)
     return p[0]
 

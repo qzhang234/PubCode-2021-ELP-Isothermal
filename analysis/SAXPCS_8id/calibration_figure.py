@@ -1,4 +1,4 @@
-"""SI Fig. S2 (file FigureS2_Calibration.pdf): the ion-chamber calibration
+"""SI Fig. S3 (file FigureS2_Calibration.pdf): the ion-chamber calibration
 behind every absolute intensity.
 
 (a) the transmission of the air path across the attenuation series, and its

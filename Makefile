@@ -50,9 +50,10 @@ export MKL_CBWR := COMPATIBLE
 # --- data-derived figures: script -> outputs --------------------------------
 # The file names keep an earlier numbering; the printed numbers come from the
 # labels in main.tex and si.tex.  Figure3_* is Fig. 2, Figure4_* Fig. 3,
-# Figure5_* Fig. 4, Figure6_* Fig. 5, FigureS2 Fig. S2, FigureS6 Fig. S3, FigureS7-S10
-# Figs. S4-S7, FigureS12 Fig. S8, FigureS11 Fig. S9 and FigureS13 Fig. S10.
+# Figure5_* Fig. 4, Figure6_* Fig. 5, FigureS6 Fig. S2, FigureS2 Fig. S3, FigureS3 Fig. S4,
+# FigureS7-S10 Figs. S5-S8, FigureS12 Fig. S9, FigureS11 Fig. S10 and FigureS13 Fig. S11.
 F_CALIB   := $(ANA)/SAXPCS_8id/FigureS2_Calibration.pdf
+F_CONTRAST := $(ANA)/SAXPCS_8id/FigureS3_Contrast.pdf
 F_RAD     := $(ANA)/Rad_Dam_Check/FigureS6_Flux_Control.pdf
 F_TSERIES := $(ANA)/SAXPCS_8id/Figure3_Isothermal_SAXPCS.pdf \
              $(ANA)/SAXPCS_8id/FigureS7_Temperature_2800.pdf \
@@ -66,7 +67,7 @@ F_ARREST  := $(ANA)/SAXPCS_8id/Figure4_Arrest_vs_Temperature.pdf \
              $(ANA)/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf \
              $(ANA)/SAXPCS_8id/FigureS13_Half_Arrest_Ramp.pdf
 
-FIGURES :=$(F_CALIB) $(F_RAD) $(F_TSERIES) $(F_ARREST)
+FIGURES :=$(F_CALIB) $(F_CONTRAST) $(F_RAD) $(F_TSERIES) $(F_ARREST)
 
 RAD_DATA  := $(wildcard $(ANA)/Rad_Dam_Check/cluster_results/*.hdf)
 TSERIES_DATA := $(wildcard $(ANA)/SAXPCS_8id/data_2021-3/*.hdf) \
@@ -92,13 +93,13 @@ env:
 figures: $(FIGURES)
 	@echo "all figures up to date"
 
-# one script, six figures: Fig. 2 and Figs. S4-S8
+# one script, six figures: Fig. 2 and Figs. S5-S9
 
 $(F_TSERIES) &: $(ANA)/SAXPCS_8id/temperature_series_2021-3.py $(ANA)/SAXPCS_8id/abs_xsec.py \
                 $(TSERIES_DATA) $(COMMON) $(XFIT) $(NEXUS) $(SERIES)
 	cd $(ANA)/SAXPCS_8id && $(PY) temperature_series_2021-3.py
 
-# Figs. 3 to 5 and Figs. S9 and S10, from the four isothermal experiments
+# Figs. 3 to 5 and Figs. S10 and S11, from the four isothermal experiments
 $(F_ARREST) &: $(ANA)/SAXPCS_8id/arrest_vs_temperature.py $(ANA)/SAXPCS_8id/abs_xsec.py \
              $(TSERIES_DATA) $(COMMON) $(XFIT) $(NEXUS) $(SERIES)
 	cd $(ANA)/SAXPCS_8id && $(PY) arrest_vs_temperature.py
@@ -106,6 +107,11 @@ $(F_ARREST) &: $(ANA)/SAXPCS_8id/arrest_vs_temperature.py $(ANA)/SAXPCS_8id/abs_
 # Reads no data: every point is a constant of abs_xsec.py.  See its docstring.
 $(F_CALIB): $(ANA)/SAXPCS_8id/calibration_figure.py $(ANA)/SAXPCS_8id/abs_xsec.py $(COMMON)
 	cd $(ANA)/SAXPCS_8id && $(PY) calibration_figure.py
+
+# The speckle contrast of the static standard, with its uncertainty (Fig. S4)
+$(F_CONTRAST): $(ANA)/SAXPCS_8id/contrast_2021-3.py $(XFIT) $(NEXUS) $(COMMON) \
+               $(ANA)/SAXPCS_8id/data_2021-3/Average_B0005_12IDB_Standard_006C_att00_Rq0_00001_00100_results.hdf
+	cd $(ANA)/SAXPCS_8id && $(PY) contrast_2021-3.py
 
 $(F_RAD): $(ANA)/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py $(ANA)/Rad_Dam_Check/Pind_calibration.csv $(RAD_DATA) $(COMMON)
 	cd $(ANA)/Rad_Dam_Check && $(PY) g2_SAXPCS_Rad_Cali.py

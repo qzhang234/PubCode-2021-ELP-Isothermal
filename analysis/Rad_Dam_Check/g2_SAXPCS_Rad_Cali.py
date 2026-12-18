@@ -1,4 +1,4 @@
-"""SI Fig. S3 (file FigureS6_Flux_Control.pdf): SAXS and g2 of a 20 mg/mL
+"""SI Fig. S2 (file FigureS6_Flux_Control.pdf): SAXS and g2 of a 20 mg/mL
 (VPAVG)30 sample at four attenuator settings, keyed by the photon flux on the
 sample.  Prints the numbers the SI caption and the text quote.
 

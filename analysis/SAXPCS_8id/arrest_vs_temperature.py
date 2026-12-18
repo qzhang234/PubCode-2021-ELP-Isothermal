@@ -1,11 +1,11 @@
-"""Figures 3 to 5 and SI Figs. S9 and S10: how arrest and assembly depend on temperature.
+"""Figures 3 to 5 and SI Figs. S10 and S11: how arrest and assembly depend on temperature.
 
 Writes, next to this script,
   Figure4_Arrest_vs_Temperature.pdf   Fig. 3: f against t_w and against the rescaled time t~
   Figure5_Shared_Temperature_Scaling.pdf   Fig. 4: the low-Q intensity against t~, and f against it
   Figure6_Enthalpy_Barrier.pdf        Fig. 5: the time to half arrest against T, with bands of slope
-  FigureS11_Collapse_AllQ.pdf         SI Fig. S9: the collapse in the four higher Q bins
-  FigureS13_Half_Arrest_Ramp.pdf      SI Fig. S10: Fig. 5 with the heating ramp counted
+  FigureS11_Collapse_AllQ.pdf         SI Fig. S10: the collapse in the four higher Q bins
+  FigureS13_Half_Arrest_Ramp.pdf      SI Fig. S11: Fig. 5 with the heating ramp counted
 and prints the numbers the text quotes with them.
 
 Reads data_2021-3/ only.  The analysis choices are explained in the repository README.
@@ -41,12 +41,11 @@ Q0 = 0                                # the lowest: the largest length scale
 ERR_MAX = 0.016                       # noise limit, as in Figure 2
 CHI2_MAX = 10.0
 T_REF = 28.00                         # C, reference temperature T0, chosen arbitrarily
-F_ERR_FLOOR = 0.01                    # smallest weight-defining uncertainty on f
 
 RUNS = {'H0402_D8_280C10p': 28.00, 'H0407_D6_282C10p': 28.25,
         'H0404_D7_285C10p': 28.50, 'H0413_D9_287C10p': 28.75}
 
-xpcs_fit.CONTRAST = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')
+BETA = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')[0]   # its uncertainty is not used here
 
 
 # --- every group of every isothermal experiment: f in all five bins, and the SAXS
@@ -81,7 +80,7 @@ for run, T in RUNS.items():
         hold_files[run].append(fp)
         if np.median(g2e[(tau > 1e-4) & (tau < 1e-2), 0]) > ERR_MAX:
             continue                  # too noisy to fit
-        r = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q)
+        r = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, BETA)
         if r is None or r['red_chi2'] >= CHI2_MAX:
             continue
         t_fit.append(tw)
@@ -113,7 +112,7 @@ for T, t, F, E in series.values():
             pool_t.append(t[k])
             pool_q.append(QVALS[qi])
             pool_f.append(F[k, qi])
-            pool_e.append(max(E[k, qi], F_ERR_FLOOR))
+            pool_e.append(E[k, qi])
 POOL_T = np.array(pool_T)
 POOL_T_W = np.array(pool_t)
 POOL_Q = np.array(pool_q)
@@ -169,14 +168,14 @@ def fit_bin(qi, ts_fixed=None, ramp=False):
     if ts_fixed is None:
         p0 = [0.93, np.log(2e4), 3.5, 0.25]
         lo = [0.5, 0.0, 0.3, 0.05]
-        hi = [1.3, 25.0, 12.0, 3.0]
+        hi = [1.3, 25.0, np.inf, 3.0]
         p, cov = curve_fit(model_ts_free, x, f, p0=p0, sigma=e, absolute_sigma=False,
                            bounds=(lo, hi), max_nfev=40000)
         f_fit = model_ts_free(x, p[0], p[1], p[2], p[3])
     else:
         p0 = [0.93, np.log(2e4), 3.5]
         lo = [0.5, 0.0, 0.3]
-        hi = [1.3, 25.0, 12.0]
+        hi = [1.3, 25.0, np.inf]
         p, cov = curve_fit(model_ts_held, x, f, p0=p0, sigma=e, absolute_sigma=False,
                            bounds=(lo, hi), max_nfev=40000)
         f_fit = model_ts_held(x, p[0], p[1], p[2])
@@ -193,7 +192,7 @@ AMP_UNC, LXC_UNC, NEXP_UNC, TS_UNC = perr
 XC_UNC = np.exp(LXC) * LXC_UNC                   # s, carried from the uncertainty of ln t~_c
 CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[2]          # the same curve without rescaling
 
-# SI Fig. S9: each bin on its own, and each bin's t~_c at the T_s of Figure 3b
+# SI Fig. S10: each bin on its own, and each bin's t~_c at the T_s of Figure 3b
 TS_BIN = []
 TS_BIN_ERR = []
 XC_BIN = []
@@ -394,8 +393,8 @@ print(f'   with the prefactor k_B T/h: dH = R T^2/T_s - RT = {DH_ACT / 1e6:.2f} 
 
 # The enthalpy barrier belongs to the temperature scaling (how fast the state evolves), not to the relaxation at
 # a given state: compare the fast-mode rate D0 of the four experiments at the
-# same rescaled time t~.  Only groups with f0 >= 0.25, where the fast decay fixes
-# a rate (as in Figure 2c); D0 interpolated in log-log between bracketing groups.
+# same rescaled time t~.  Only groups with f0 >= 0.25, where the fit fixes D0
+# (as in Figure 2c); D0 interpolated in log-log between bracketing groups.
 print('\nD0 (1e7 A^2/s) against t~ = t_w exp[(T - T0)/T_s], groups with f0 >= 0.25:')
 X_D0 = {}
 for run, (T, t, F, E) in series.items():
@@ -549,7 +548,7 @@ bend = ln_arrhenius - np.polyval(np.polyfit(T_AXIS, ln_arrhenius, 1), T_AXIS)
 print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA / 1e6:.2f} MJ/mol is straight to within '
       f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
 
-# --- the ramp before t_w = 0 (SI Fig. S10) ------------------------------------
+# --- the ramp before t_w = 0 (SI Fig. S11) ------------------------------------
 # If the temperature scaling of Figure 3b also held on the 0.1 C/min ramp, the ramp
 # adds ramp_time(T, T_s) to every waiting time.  T_s is refitted with that time
 # included, and no parameter is added (README).
@@ -618,7 +617,7 @@ print(f'   {HALF_TIME_RAMP[0] / HALF_TIME_RAMP[-1]:.1f}-fold over 0.5 K (without
       f'off the line through the outer two')
 print(f'   the five Q bins with the ramp included: T_s {np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR):.3f}-'
       f'{np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR):.3f} K')
-print(f'   SI Fig. S10: band of the five Q bins for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = '
+print(f'   SI Fig. S11: band of the five Q bins for both readings, T_s {TS_BOTH_LO:.3f}-{TS_BOTH_HI:.3f} K = '
       f'enthalpy barrier {EA_BOTH_LO / 1e6:.2f}-{EA_BOTH_HI / 1e6:.2f} MJ/mol; '
       f'both bands through ({T_COMMON:.2f} C, {TIME_COMMON_BOTH:.0f} s)')
 
@@ -772,13 +771,10 @@ add_minor_grid(bx1)
 
 # (b) f of each fitted group against the low-Q intensity of the same group: no rescaling.
 # The gray line is not fitted to this panel: it pairs the master curve of f (Figure 3b)
-# with the master curve of the SAXS (panel a) at the same t~, over the t~ of the fitted groups.
+# with the master curve of the SAXS (panel a) at the same t~, over a t~ range wide enough
+# that it runs across the panel and down to f = 0, where the intensity reaches I_inf.
 bx2.axhline(0.5, color='0.35', lw=LW_THIN, ls='--', zorder=1)
-lx_fitted = []
-for run, (T, t, F, E) in series.items():
-    lx_fitted.append(np.log(t * np.exp((T - T_REF) / TS)))
-lx_fitted = np.concatenate(lx_fitted)
-lx_pair = np.linspace(lx_fitted.min(), lx_fitted.max(), 300)
+lx_pair = np.linspace(np.log(1e2), np.log(1e7), 600)
 bx2.plot(np.exp(saxs_master(lx_pair, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])), master(np.exp(lx_pair), AMP, LXC, NEXP),
          color='0.35', lw=LW_DATA, zorder=2)
 for run, (T, t, F, E) in series.items():
@@ -875,7 +871,7 @@ barrier_label(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON, (28.45, 8e3))
 heat_label(ax3, TIME_COMMON, (28.13, 4.2e2))
 save_fig(fig_b, os.path.join(HERE, 'Figure6_Enthalpy_Barrier.pdf'))
 
-# ---- SI Fig. S9 ----------------------------------------------------------------
+# ---- SI Fig. S10 ---------------------------------------------------------------
 fig2 = plt.figure(figsize=(DOUBLE_COL, 6.9))
 gs2 = GridSpec(3, 4, figure=fig2, left=0.072, right=0.988, top=0.965, bottom=0.115,
                wspace=0.42, hspace=0.45, height_ratios=[1.0, 1.0, 0.85])
@@ -933,7 +929,7 @@ label_panels(raw_axes + collapsed_axes + [axts, axxc])
 key_rows(fig2, [(T_TITLE, temperature_handles())], y=0.005)
 save_fig(fig2, os.path.join(HERE, 'FigureS11_Collapse_AllQ.pdf'))
 
-# ---- SI Fig. S10 ---------------------------------------------------------------
+# ---- SI Fig. S11 --------------------------------------------------------------
 # Figure 5 again: stars are the times counted from arrival at the target, dots
 # the same times with the ramp included.
 fig5 = plt.figure(figsize=(SINGLE_COL, 3.1))

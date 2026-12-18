@@ -1,10 +1,10 @@
-"""Figure 2 and SI Figs. S4-S8: the four isothermal experiments of 2021-3.
+"""Figure 2 and SI Figs. S5-S9: the four isothermal experiments of 2021-3.
 
 Writes, next to this script,
-  FigureS7-S10_Temperature_*.pdf   SI Figs. S4-S7, one per temperature
+  FigureS7-S10_Temperature_*.pdf   SI Figs. S5-S8, one per temperature
                                    (28.00, 28.25, 28.50, 28.75 C)
   Figure3_Isothermal_SAXPCS.pdf    main Fig. 2, the top row of the 28.50 C figure
-  FigureS12_Fast_Mode.pdf          SI Fig. S8, the fast mode of every group
+  FigureS12_Fast_Mode.pdf          SI Fig. S9, the fast mode of every group
 and prints the numbers the text quotes with them.  Each per-temperature figure
 shows (a) the absolute, background-subtracted I(Q), (b) g2 at the lowest Q with
 the fits of Equation 2, (c) the fast fraction f in the five Q bins with D0 on
@@ -56,7 +56,7 @@ Q_MARKERS = ['o', 's', '^', 'D', 'v']
 ERR_MAX = 0.016                       # largest median g2_err at the lowest Q (1e-4 to 1e-2 s) of a fitted group
 CHI2_MAX = 10.0                       # largest reduced chi^2 of a kept fit
 CONVERTING = 0.85                     # f at the lowest Q below which arrest is under way
-RATE_MIN_F = 0.25                     # below this f at the lowest Q the fast decay fixes no rate
+RATE_MIN_F = 0.25                     # below this f at the lowest Q the fit does not fix D0 (not drawn)
 LATE = 0.70                           # f at the lowest Q that separates early and late stages
 COLOR_6C = '#1f77b4'                  # the 6 C reference, blue squares in panel (a)
 COLOR_20C = '0.45'                    # the first 20 acquisitions of the ramp (~20 C), grey diamonds in (a)
@@ -84,8 +84,7 @@ def ref_file(h):
     return os.path.join(DATA, f'Average_{REFS[h]}_att00_Rq0_00001_00020_results.hdf')
 
 
-BETA = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')
-xpcs_fit.CONTRAST = BETA
+BETA = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')[0]   # its uncertainty is not used here
 
 
 # --- the background ----------------------------------------------------------
@@ -195,7 +194,7 @@ for h, (run, sample, target) in RUNS.items():
         hold_files[h].append(fp)
         if np.median(g2e[(tau > 1e-4) & (tau < 1e-2), 0]) > ERR_MAX:
             continue                  # too noisy to fit
-        r = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q)
+        r = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, BETA)
         if r is None or r['red_chi2'] >= CHI2_MAX:
             continue
         f = np.zeros(len(QI))
@@ -241,7 +240,7 @@ for h in RUNS:
 print('first and last t_w (group midpoints): ' + '; '.join(span_text))
 
 print(f'\nD0 (1e7 A^2/s, the 1/e rate) in the early (f0 >= {LATE}) and late (f0 < {LATE}) stages;'
-      f'\nthe late range counts only groups with f0 >= {RATE_MIN_F}, where the fast decay fixes a rate:')
+      f'\nthe late range counts only groups with f0 >= {RATE_MIN_F}, where the fit fixes D0:')
 for h, (run, sample, target) in RUNS.items():
     rows = series[h]
     dm = np.array([r['fit']['D0'] for r in rows]) / 1e7
@@ -532,7 +531,7 @@ for h, (run, sample, target) in RUNS.items():
                 pq = fit['per_q'][qi]
                 tt = np.logspace(np.log10(r['tau'][m].min()), np.log10(r['tau'][m].max()), 200)
                 ax.plot(tt, xpcs_fit.double_exp(tt, pq['tau_fast'], pq['f'], pq['tau_slow'],
-                                                fit['p1'], fit['p2']), color=c, lw=LW_DATA, zorder=3)
+                                                fit['p1'], fit['p2'], BETA), color=c, lw=LW_DATA, zorder=3)
             # 1 + beta, the contrast every fit uses (the plateau of the static standard)
             ax.axhline(1.0 + BETA, color='0.35', ls='--', lw=LW_DATA * 1.7, zorder=1)
             ax.set_xscale('log')
@@ -594,18 +593,15 @@ for h, (run, sample, target) in RUNS.items():
             q_handles.append(Line2D([], [], marker=Q_MARKERS[k], ls='none', mfc='none', mec='k',
                                     mew=MEW, ms=MS_SPARSE - 1,
                                     label=f'{1e3 * rows[0]["q"][QI[k]]:.2f}'))
-        # D0: black where the fast decay fixes a rate, open grey where f at the
-        # lowest Q is below RATE_MIN_F
+        # D0, not drawn where f at the lowest Q is below RATE_MIN_F (the fit does not fix D0 there)
         ax3r = ax3.twinx()
         d0_top = 0.0
         for r in rows:
+            if r['f'][0] < RATE_MIN_F:
+                continue
             y = r['fit']['D0'] / 1e7
             e = r['fit']['D0_err'] / 1e7
-            if r['f'][0] >= RATE_MIN_F:
-                star_color = 'k'
-            else:
-                star_color = '0.6'
-            ax3r.errorbar(r['tw'], y, yerr=e, marker='*', ls='none', color=star_color,
+            ax3r.errorbar(r['tw'], y, yerr=e, marker='*', ls='none', color='k',
                           ms=MS_SPARSE + 2.0, capsize=1.0, mfc='none', mew=MEW, elinewidth=LW_THIN,
                           capthick=LW_THIN, zorder=4)
             d0_top = max(d0_top, y + e)
@@ -622,19 +618,21 @@ for h, (run, sample, target) in RUNS.items():
 
 # --- Figure S8: f and the fast mode of every group, against the waiting time --
 # Plotted against t_w, which only increases, so each line runs forward in time.
-def draw_against_time(ax, rows, y, e, color, marker, open_low_f):
+def draw_against_time(ax, rows, y, e, color, marker, skip_low_f):
     """One quantity of every group of one temperature against t_w, joined in
-    time order; open symbols where f at the lowest Q is below RATE_MIN_F if
-    open_low_f is True (the fast decay then fixes no rate)."""
+    time order; groups with f at the lowest Q below RATE_MIN_F are left out if
+    skip_low_f is True (the fit does not fix the fast mode there)."""
     t = np.array([r['tw'] for r in rows])
+    f0 = np.array([r['f'][0] for r in rows])
+    if skip_low_f:
+        keep = f0 >= RATE_MIN_F
+        t = t[keep]
+        y = y[keep]
+        e = e[keep]
     ax.plot(t, y, '-', color=color, lw=LW_THIN, alpha=0.6, zorder=1)
-    for k in range(len(rows)):
-        if open_low_f and rows[k]['f'][0] < RATE_MIN_F:
-            face = 'none'
-        else:
-            face = color
+    for k in range(len(t)):
         ax.errorbar(t[k], y[k], yerr=e[k], marker=marker, ls='none', color=color, ms=MS_SPARSE - 1,
-                    mfc=face, mew=MEW, elinewidth=LW_THIN, capsize=1.0, capthick=LW_THIN, zorder=2)
+                    mfc=color, mew=MEW, elinewidth=LW_THIN, capsize=1.0, capthick=LW_THIN, zorder=2)
 
 
 fig = plt.figure(figsize=(DOUBLE_COL, 2.75))
@@ -678,8 +676,6 @@ for k in range(len(run_keys)):
     h = run_keys[k]
     handles.append(Line2D([], [], ls='none', marker=T_MARKERS[k], color=T_COLOR[h], mfc=T_COLOR[h],
                           mew=MEW, ms=MS_SPARSE - 1, label=f'{RUNS[h][2]:.2f}'))
-handles.append(Line2D([], [], ls='none', marker='o', color='0.3', mfc='none', mew=MEW,
-                      ms=MS_SPARSE - 1, label=f'open: $f$ < {RATE_MIN_F}, no resolved rate'))
 legend = fig.legend(handles=handles, loc='lower center', bbox_to_anchor=(0.5, 0.005),
                     ncol=len(handles), handlelength=1.0, handletextpad=0.35, columnspacing=1.0,
                     borderpad=0.3)

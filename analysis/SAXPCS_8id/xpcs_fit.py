@@ -1,20 +1,20 @@
-"""The two-mode correlation-function model (Equation 2 of the main text) and its fits.
+"""The two-mode correlation-function model (Equation 2 of the main text) and its fits,
+and the speckle contrast beta measured on the static standard.
 
 Every figure script and general_model_check.py fit g2 through the functions
-here, so all figures show one model applied one way.  The choices behind the
-fit are described in the repository README.
+here, so all figures show one model applied one way.  Like every other fit in
+the repository, the fits use scipy.optimize.curve_fit with absolute_sigma=False.
+The choices behind the fit are described in the repository README.
 """
 
 import h5py
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import curve_fit
 
 from nexus_read import read_g2
 
-# Speckle contrast beta.  The calling script measures it on the static standard
-# and sets it before fitting:
-#     xpcs_fit.CONTRAST = xpcs_fit.measure_beta(STANDARD, label)
-CONTRAST = None
+# The speckle contrast beta is measured on the static standard with
+# measure_beta() and passed to every fit, which holds it fixed.
 BASELINE = 1.0
 
 # beta is read from the flat part of the static standard, not from the five
@@ -35,26 +35,34 @@ P_EXP_LO = [0.2, 0.2]
 P_EXP_HI = [3.0, 3.0]
 
 # D0 is of order 1e7 A^2/s while every other parameter is of order 1, so it is
-# fitted in units of D_SCALE; otherwise its column of the Jacobian is so small
-# that the pseudo-inverse returns a zero uncertainty for it.
+# fitted in units of D_SCALE.  This keeps the columns of the Jacobian, from
+# which curve_fit computes the covariance matrix, of similar size.
 D_SCALE = 1e7
 D_LO, D_HI = 1e-5, 1e3          # in units of D_SCALE
 
 
+def fit_constant(y, sigma):
+    """A constant fitted to the values y with uncertainties sigma by curve_fit:
+    (the constant, its one-standard-deviation uncertainty)."""
+    x = np.arange(len(y))
+
+    # curve_fit calls this with x and each trial value of the constant
+    def constant(x, c):
+        return np.full(len(x), c)
+
+    p, cov = curve_fit(constant, x, y, p0=[np.mean(y)], sigma=sigma, absolute_sigma=False)
+    return float(p[0]), float(np.sqrt(cov[0, 0]))
+
+
 def flat_level(tau, g, e):
-    """Inverse-variance weighted mean of g2 over the measured delays, and its
-    standard error."""
+    """The constant fitted to g2 over the measured delays, and its uncertainty."""
     ok = (tau > 0) & (tau < 2) & np.isfinite(g) & (e > 0)
-    w = 1.0 / e[ok] ** 2
-    return float(np.sum(w * g[ok]) / np.sum(w)), float(np.sqrt(1.0 / np.sum(w)))
+    return fit_constant(g[ok], e[ok])
 
 
-def measure_beta(path, label, fitted_bins=(0, 1, 2, 3, 4)):
-    """beta of a static reference: g2 of a static sample is flat at 1 + beta.
-
-    The flat level is taken in every Q bin, and beta is the inverse-variance
-    mean of level - 1 over the bins inside BETA_BAND.
-    """
+def contrast_by_bin(path):
+    """(Q, beta, uncertainty of beta) of every Q bin of a static reference, whose
+    g2 is flat at 1 + beta."""
     with h5py.File(path, 'r') as hf:
         tau, g2, g2e, q_std = read_g2(hf)
     n_bins = g2.shape[1]
@@ -64,30 +72,34 @@ def measure_beta(path, label, fitted_bins=(0, 1, 2, 3, 4)):
         level, level_err = flat_level(tau, g2[:, i], g2e[:, i])
         b[i] = level - 1.0
         e[i] = level_err
-    sel = (q_std >= BETA_BAND[0]) & (q_std <= BETA_BAND[1]) & np.isfinite(b)
-    w = 1.0 / e[sel] ** 2
-    beta = float(np.sum(w * b[sel]) / np.sum(w))
-    print(f'beta ({label}) = {beta:.5f} from {sel.sum()} bins over '
+    return q_std, b, e
+
+
+def measure_beta(path, label, fitted_bins=(0, 1, 2, 3, 4)):
+    """beta of a static reference and its uncertainty: a constant fitted to the
+    beta of the Q bins inside BETA_BAND."""
+    q_std, b, e = contrast_by_bin(path)
+    sel = (q_std >= BETA_BAND[0]) & (q_std <= BETA_BAND[1])
+    beta, beta_err = fit_constant(b[sel], e[sel])
+    print(f'beta ({label}) = {beta:.5f} +/- {beta_err:.5f} from {sel.sum()} bins over '
           f'{BETA_BAND[0]}-{BETA_BAND[1]} A^-1 (spread {b[sel].min():.4f}-{b[sel].max():.4f})')
     fitted_text = []
     for i in fitted_bins:
         fitted_text.append(f'{b[i]:.4f}')
     print('   over the five FITTED bins it would read ' + ', '.join(fitted_text)
           + '  <- depressed by the standard')
-    return beta
+    return beta, beta_err
 
 
-def double_exp(tau, tau_fast, f, tau_slow, p1, p2):
+def double_exp(tau, tau_fast, f, tau_slow, p1, p2, beta):
     """Equation 2: g2 = 1 + beta * [f g1_fast + (1 - f) g1_slow]^2.
 
     Each mode is a stretched exponential, exp[-(tau/tau_i)^p_i].  The modes are
     added as field correlations and the sum is squared (Siegert relation).
     """
-    if CONTRAST is None:
-        raise ValueError('xpcs_fit.CONTRAST is not set: measure beta with measure_beta() first')
     decay_fast = f * np.exp(-(tau / tau_fast)**p1)
     decay_slow = (1 - f) * np.exp(-(tau / tau_slow)**p2)
-    return CONTRAST * (decay_fast + decay_slow)**2 + BASELINE
+    return beta * (decay_fast + decay_slow)**2 + BASELINE
 
 
 def usable_bins(tau, g2, g2_err, q_indices):
@@ -111,24 +123,47 @@ def bin_params(p, i, offset):
     return p[start], p[start + 1], p[start + 2]
 
 
-def covariance_errors(res):
-    """One-standard-deviation errors from the least-squares Jacobian.
+def join_bins(data):
+    """The delays, g2 and g2 uncertainties of the bins in data joined end to end
+    (the x data, y data and sigma of curve_fit), and the number of delays of each bin."""
+    tau_all = []
+    g2_all = []
+    err_all = []
+    n_delays = []
+    for qi, tv, gv, ev in data:
+        tau_all.append(tv)
+        g2_all.append(gv)
+        err_all.append(ev)
+        n_delays.append(len(tv))
+    return np.concatenate(tau_all), np.concatenate(g2_all), np.concatenate(err_all), n_delays
 
-    The covariance is the pseudo-inverse of J^T J, so a parameter that settles
-    on a bound (f = 1 happens in some mobile groups) leaves the uncertainties
-    of the other parameters defined.
+
+def run_curve_fit(g2_model, x0, lo, hi, tau_all, g2_all, err_all, max_nfev):
+    """curve_fit of g2_model(tau, p) to g2, each point weighted by its uncertainty:
+    (best parameters, their one-standard-deviation uncertainties, reduced chi^2).
+
+    absolute_sigma=False multiplies the covariance matrix by the reduced chi^2.
     """
-    cov = np.linalg.pinv(res.jac.T @ res.jac, rcond=1e-12)
-    return np.sqrt(np.abs(np.diag(cov)))
+
+    # curve_fit passes the parameters one by one; *p collects them into one tuple
+    def model(tau, *p):
+        return g2_model(tau, p)
+
+    p, cov = curve_fit(model, tau_all, g2_all, p0=x0, sigma=err_all, absolute_sigma=False,
+                       bounds=(lo, hi), max_nfev=max_nfev)
+    chi2 = np.sum(((g2_model(tau_all, p) - g2_all) / err_all) ** 2)
+    red_chi2 = float(chi2 / (len(g2_all) - len(p)))
+    return p, np.sqrt(np.diag(cov)), red_chi2
 
 
-def fit_g2_global(tau, g2, g2_err, q_indices, p1_fixed=None, p1_start=P_EXP_P0[0]):
+def fit_g2_global(tau, g2, g2_err, q_indices, beta, p1_fixed=None, p1_start=P_EXP_P0[0]):
     """Two-mode fit of several Q bins at once, with tau_fast free in every bin.
 
     This is the general two-mode form; Equation 2 is fit_g2_diffusive().  The
     exponents p_fast (p1) and p_slow (p2) are shared by the bins; p1_fixed
     holds p_fast at a given value, and p1_start is where a free p_fast starts.
-    Minimises the error-weighted residuals (model - g2) / g2_err.
+    beta is the speckle contrast.
+    Minimises the error-weighted residuals (model - g2) / g2_err with curve_fit.
 
     Returns {'p1', 'p1_err', 'p2', 'p2_err', 'red_chi2', 'n_par',
     'per_q': {bin: {'tau_fast', 'tau_fast_err', 'f', 'f_err', 'tau_slow',
@@ -155,35 +190,36 @@ def fit_g2_global(tau, g2, g2_err, q_indices, p1_fixed=None, p1_start=P_EXP_P0[0
         lo = lo + PQ_LO
         hi = hi + PQ_HI
 
-    # least_squares calls this function with each trial parameter vector p;
-    # it reads the data and the settings defined above
-    def residual(p):
+    tau_all, g2_all, err_all, n_delays = join_bins(data)
+
+    # g2 of every bin, end to end, for the parameter vector p.  curve_fit calls
+    # it with each trial p; it reads the bin layout and p1_fixed from above
+    def g2_model(tau, p):
         if p1_fixed is None:
             p1, p2 = p[0], p[1]
         else:
             p1, p2 = p1_fixed, p[0]
         parts = []
+        start = 0
         for i in range(nq):
-            qi, tv, gv, ev = data[i]
             tf, f, ts = bin_params(p, i, offset)
-            parts.append((double_exp(tv, tf, f, ts, p1, p2) - gv) / ev)
+            parts.append(double_exp(tau[start:start + n_delays[i]], tf, f, ts, p1, p2, beta))
+            start = start + n_delays[i]
         return np.concatenate(parts)
 
-    res = least_squares(residual, x0, bounds=(lo, hi), max_nfev=40000)
-    ndof = max(len(res.fun) - len(res.x), 1)
-    perr = covariance_errors(res)
+    p, perr, red_chi2 = run_curve_fit(g2_model, x0, lo, hi, tau_all, g2_all, err_all, 40000)
 
     if p1_fixed is None:
-        p1v, p1e = res.x[0], perr[0]
-        p2v, p2e = res.x[1], perr[1]
+        p1v, p1e = p[0], perr[0]
+        p2v, p2e = p[1], perr[1]
     else:
         p1v, p1e = p1_fixed, 0.0
-        p2v, p2e = res.x[0], perr[0]
+        p2v, p2e = p[0], perr[0]
     out = {'p1': p1v, 'p1_err': p1e, 'p2': p2v, 'p2_err': p2e,
-           'red_chi2': float(np.sum(res.fun**2) / ndof), 'n_par': len(res.x), 'per_q': {}}
+           'red_chi2': red_chi2, 'n_par': len(p), 'per_q': {}}
     for i in range(nq):
         qi = data[i][0]
-        tf, f, ts = bin_params(res.x, i, offset)
+        tf, f, ts = bin_params(p, i, offset)
         tf_err, f_err, ts_err = bin_params(perr, i, offset)
         out['per_q'][qi] = {'tau_fast': tf, 'tau_fast_err': tf_err,
                             'f': f, 'f_err': f_err,
@@ -191,12 +227,12 @@ def fit_g2_global(tau, g2, g2_err, q_indices, p1_fixed=None, p1_start=P_EXP_P0[0
     return out
 
 
-def fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, p1_fixed=None, p1_start=P_EXP_P0[0]):
+def fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, beta, p1_fixed=None, p1_start=P_EXP_P0[0]):
     """Equation 2: the two-mode fit with tau_fast(Q) = 1 / (D0 Q^2).
 
     The Q^-2 form is imposed, not fitted.  At delay 1/(D0 Q^2) the fast term
     has fallen to 1/e of its amplitude whatever p_fast is, so D0 is the rate of
-    the fast decay.  p1_fixed and p1_start are as in fit_g2_global(), which
+    the fast decay.  beta, p1_fixed and p1_start are as in fit_g2_global(), which
     supplies the starting values.
 
     Returns a fit_g2_global-style dict with 'D0' and 'D0_err' (A^2/s) added,
@@ -211,7 +247,7 @@ def fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, p1_fixed=None, p1_start
         qs[i] = q_vals[data[i][0]]
 
     # start from the general fit; its tau_fast values give a starting D0
-    free = fit_g2_global(tau, g2, g2_err, q_indices, p1_fixed=p1_fixed, p1_start=p1_start)
+    free = fit_g2_global(tau, g2, g2_err, q_indices, beta, p1_fixed=p1_fixed, p1_start=p1_start)
     if free is None:
         return None
     d_values = []
@@ -240,8 +276,11 @@ def fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, p1_fixed=None, p1_start
         hi = hi + [PQ_HI[1], PQ_HI[2]]
     x0 = np.clip(x0, lo, hi)
 
-    # called by least_squares with each trial parameter vector p
-    def residual(p):
+    tau_all, g2_all, err_all, n_delays = join_bins(data)
+
+    # g2 of every bin, end to end, for the parameter vector p.  curve_fit calls
+    # it with each trial p; it reads the bin layout, the Q values and p1_fixed from above
+    def g2_model(tau, p):
         if p1_fixed is None:
             p_fast = p[0]
         else:
@@ -249,49 +288,49 @@ def fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, p1_fixed=None, p1_start
         p_slow = p[i_pslow]
         D0 = p[i_d0] * D_SCALE
         parts = []
+        start = 0
         for i in range(nq):
-            qi, tv, gv, ev = data[i]
             f = p[head + 2 * i]
             ts = p[head + 2 * i + 1]
-            parts.append((double_exp(tv, 1.0 / (D0 * qs[i] ** 2), f, ts, p_fast, p_slow)
-                          - gv) / ev)
+            parts.append(double_exp(tau[start:start + n_delays[i]], 1.0 / (D0 * qs[i] ** 2),
+                                    f, ts, p_fast, p_slow, beta))
+            start = start + n_delays[i]
         return np.concatenate(parts)
 
-    res = least_squares(residual, x0, bounds=(lo, hi), max_nfev=120000)
-    ndof = max(len(res.fun) - len(res.x), 1)
-    perr = covariance_errors(res)
+    p, perr, red_chi2 = run_curve_fit(g2_model, x0, lo, hi, tau_all, g2_all, err_all, 120000)
     if p1_fixed is None:
-        p_fast, p_fast_err = res.x[0], perr[0]
+        p_fast, p_fast_err = p[0], perr[0]
     else:
         p_fast, p_fast_err = p1_fixed, 0.0
-    D0 = res.x[i_d0] * D_SCALE
+    D0 = p[i_d0] * D_SCALE
     D0_err = perr[i_d0] * D_SCALE
     out = {'p1': p_fast, 'p1_err': p_fast_err,
-           'p2': res.x[i_pslow], 'p2_err': perr[i_pslow],
+           'p2': p[i_pslow], 'p2_err': perr[i_pslow],
            'D0': D0, 'D0_err': D0_err,
-           'red_chi2': float(np.sum(res.fun**2) / ndof),
-           'n_par': len(res.x), 'per_q': {}}
+           'red_chi2': red_chi2,
+           'n_par': len(p), 'per_q': {}}
     for i in range(nq):
         qi = data[i][0]
         tf = 1.0 / (D0 * qs[i] ** 2)
+        # tau_fast = 1 / (D0 Q^2), so its relative uncertainty is that of D0
         out['per_q'][qi] = {'tau_fast': tf, 'tau_fast_err': tf * D0_err / D0,
-                            'f': res.x[head + 2 * i], 'f_err': perr[head + 2 * i],
-                            'tau_slow': res.x[head + 2 * i + 1],
+                            'f': p[head + 2 * i], 'f_err': perr[head + 2 * i],
+                            'tau_slow': p[head + 2 * i + 1],
                             'tau_slow_err': perr[head + 2 * i + 1]}
     return out
 
 
-def fit_model(model, tau, g2, g2_err, q_indices, q_vals, p1_fixed=None, p1_start=P_EXP_P0[0]):
+def fit_model(model, tau, g2, g2_err, q_indices, q_vals, beta, p1_fixed=None, p1_start=P_EXP_P0[0]):
     """Equation 2 (model='diffusive') or the general two-mode form (model='general')."""
     if model == 'diffusive':
-        return fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals,
+        return fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, beta,
                                 p1_fixed=p1_fixed, p1_start=p1_start)
     if model == 'general':
-        return fit_g2_global(tau, g2, g2_err, q_indices, p1_fixed=p1_fixed, p1_start=p1_start)
+        return fit_g2_global(tau, g2, g2_err, q_indices, beta, p1_fixed=p1_fixed, p1_start=p1_start)
     raise ValueError(f'unknown model {model!r}')
 
 
-def fit_seeded(tau, g2, g2_err, q_indices, q_vals, model='diffusive'):
+def fit_seeded(tau, g2, g2_err, q_indices, q_vals, beta, model='diffusive'):
     """The fit behind every figure: p_fast free, started from a p_fast profile.
 
     With p_fast free the two-mode fit has local minima in which the fast term
@@ -303,14 +342,14 @@ def fit_seeded(tau, g2, g2_err, q_indices, q_vals, model='diffusive'):
     chi_best = None
     p_best = None
     for p_fast in P_GRID:
-        r = fit_model(model, tau, g2, g2_err, q_indices, q_vals, p1_fixed=p_fast)
+        r = fit_model(model, tau, g2, g2_err, q_indices, q_vals, beta, p1_fixed=p_fast)
         if r is None:
             continue
         if best is None or r['red_chi2'] < chi_best:
             best, chi_best, p_best = r, r['red_chi2'], p_fast
     if best is None:
         return None
-    free = fit_model(model, tau, g2, g2_err, q_indices, q_vals, p1_start=p_best)
+    free = fit_model(model, tau, g2, g2_err, q_indices, q_vals, beta, p1_start=p_best)
     if free is not None and free['red_chi2'] <= chi_best:
         return free
     return best

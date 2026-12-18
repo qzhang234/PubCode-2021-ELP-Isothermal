@@ -38,15 +38,16 @@ directories on `TEXINPUTS`.
 | Fig. 4 | `analysis/SAXPCS_8id/Figure5_Shared_Temperature_Scaling.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 | Fig. 5 | `analysis/SAXPCS_8id/Figure6_Enthalpy_Barrier.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 | Supplementary Fig. 1 | panel a typeset in `si.tex`; panel b `manuscript/figures/FigureS1b_SDS_PAGE.png` | not generated: primer and template sequences, and a gel photograph | -- |
-| Supplementary Fig. 2 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |
-| Supplementary Fig. 3 | `analysis/Rad_Dam_Check/FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | `Rad_Dam_Check/cluster_results/`, `Pind_calibration.csv` |
-| Supplementary Figs. 4-7 | `analysis/SAXPCS_8id/FigureS7_Temperature_2800.pdf` to `FigureS10_Temperature_2875.pdf`, one per temperature | `temperature_series_2021-3.py` | `data_2021-3/` |
-| Supplementary Fig. 8 | `analysis/SAXPCS_8id/FigureS12_Fast_Mode.pdf` | `temperature_series_2021-3.py` | `data_2021-3/` |
-| Supplementary Fig. 9 | `analysis/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
-| Supplementary Fig. 10 | `analysis/SAXPCS_8id/FigureS13_Half_Arrest_Ramp.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
+| Supplementary Fig. 2 | `analysis/Rad_Dam_Check/FigureS6_Flux_Control.pdf` | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | `Rad_Dam_Check/cluster_results/`, `Pind_calibration.csv` |
+| Supplementary Fig. 3 | `analysis/SAXPCS_8id/FigureS2_Calibration.pdf` | `analysis/SAXPCS_8id/calibration_figure.py` | constants in `abs_xsec.py`; no data file |
+| Supplementary Fig. 4 | `analysis/SAXPCS_8id/FigureS3_Contrast.pdf` | `analysis/SAXPCS_8id/contrast_2021-3.py` | the static standard in `data_2021-3/` |
+| Supplementary Figs. 5-8 | `analysis/SAXPCS_8id/FigureS7_Temperature_2800.pdf` to `FigureS10_Temperature_2875.pdf`, one per temperature | `temperature_series_2021-3.py` | `data_2021-3/` |
+| Supplementary Fig. 9 | `analysis/SAXPCS_8id/FigureS12_Fast_Mode.pdf` | `temperature_series_2021-3.py` | `data_2021-3/` |
+| Supplementary Fig. 10 | `analysis/SAXPCS_8id/FigureS11_Collapse_AllQ.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
+| Supplementary Fig. 11 | `analysis/SAXPCS_8id/FigureS13_Half_Arrest_Ramp.pdf` | `arrest_vs_temperature.py` | `data_2021-3/` |
 
-Fig. 2 is the top row of Supplementary Fig. 6: the same 28.50 °C fits, drawn twice by one
-script. Every correlation-function fit behind Figs. 2 to 5 and Supplementary Figs. 4-10 is Equation
+Fig. 2 is the top row of Supplementary Fig. 7: the same 28.50 °C fits, drawn twice by one
+script. Every correlation-function fit behind Figs. 2 to 5 and Supplementary Figs. 5-11 is Equation
 2 of the main text, fitted by one function, `fit_seeded()` in
 `analysis/SAXPCS_8id/xpcs_fit.py`, in both figure scripts.
 
@@ -55,10 +56,10 @@ Some numbers in the text come from scripts that print them rather than draw:
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Notes 3 and 4: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Notes 6.4 and 6.9 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, the enthalpy barrier and the half-arrest times refitted to include it (Supplementary Fig. 10), and the f and intensity pairs of Fig. 4b | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Notes 6.4 and 6.9 and Supplementary Table 1; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s, the enthalpy barrier and the half-arrest times refitted to include it (Supplementary Fig. 11), and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Supplementary Notes 3.4 and 4.3); about six minutes | `make robustness` |
-| `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast, beta = 0.141, from the static standard | by hand |
-| `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
+| `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast with its uncertainty, beta = 0.1413 +/- 0.0004, its change across the band from a straight line, and the lower value of the five fitted bins (with Supplementary Fig. 3) | `make figures` |
+| `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 2 | `make figures` |
 | `analysis/Rad_Dam_Check/Flux_Cal.py` | the raw flux for the recorded PIN-diode reading | by hand |
 
 ## Code structure
@@ -75,11 +76,11 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   ├── SAXPCS_8id/       the 2021-3 temperature series
 │   │   ├── data_2021-3/                  committed reduced data (127 MB): 85 averaged NeXus files
 │   │   │                                 and trace_2021-3.csv, one row per acquisition
-│   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Supplementary Figs. 4-8
-│   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 to 5, Supplementary Figs. 9 and 10
-│   │   ├── calibration_figure.py         figure script: Supplementary Fig. 2
+│   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Supplementary Figs. 5-9
+│   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 to 5, Supplementary Figs. 10 and 11
+│   │   ├── calibration_figure.py         figure script: Supplementary Fig. 3
 │   │   ├── general_model_check.py        robustness numbers, no figure
-│   │   ├── contrast_2021-3.py            speckle contrast, no figure
+│   │   ├── contrast_2021-3.py            figure script: Supplementary Fig. 4, the speckle contrast
 │   │   ├── xpcs_fit.py       shared: Equation 2, the seeded fit, beta from the static standard
 │   │   ├── series_2021_3.py  shared: the t_w origin and the absolute, background-subtracted I(Q)
 │   │   ├── nexus_read.py     shared: readers for the averaged NeXus files
@@ -92,7 +93,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── *_manifest.csv, nexus_manual.txt   records of the NeXus conversion
 │   │   └── Figure*.pdf       the generated figures
 │   └── Rad_Dam_Check/        the flux-dependence control; see its README.md
-│       ├── g2_SAXPCS_Rad_Cali.py   figure script: Supplementary Fig. 3
+│       ├── g2_SAXPCS_Rad_Cali.py   figure script: Supplementary Fig. 2
 │       ├── Flux_Cal.py             PIN-diode current to photon flux
 │       ├── Pind_calibration.csv, PINdiode_Calibration_DP00429_2024-02-01.pdf
 │       └── cluster_results/        the four committed result files, E0171-E0174
@@ -132,11 +133,12 @@ login logs carried over from the acquisition account; nothing here uses them.
         run_empties_correlations_2021-3.sh)                         one result per acquisition
     --> reduce_babnigg202110.py + average_ranges.py   groups of 100 acquisitions, two outlier cuts
 analysis/SAXPCS_8id/data_2021-3/               committed; everything below runs from here
-    --> temperature_series_2021-3.py  --> Fig. 2, Supplementary Figs. 4-8
-    --> arrest_vs_temperature.py      --> Figs. 3 to 5, Supplementary Figs. 9 and 10
-    --> general_model_check.py, contrast_2021-3.py  --> numbers on stdout
-abs_xsec.py constants                 --> calibration_figure.py   --> Supplementary Fig. 2
-analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Supplementary Fig. 3
+    --> contrast_2021-3.py            --> Supplementary Fig. 4
+    --> temperature_series_2021-3.py  --> Fig. 2, Supplementary Figs. 5-9
+    --> arrest_vs_temperature.py      --> Figs. 3 to 5, Supplementary Figs. 10 and 11
+    --> general_model_check.py        --> numbers on stdout
+abs_xsec.py constants                 --> calibration_figure.py   --> Supplementary Fig. 3
+analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Supplementary Fig. 2
 manuscript/*.tex and the figures above --> make papers --> manuscript/build/*.pdf
 ```
 
@@ -180,7 +182,7 @@ seven of eight attenuation points (the unattenuated point lies off the line
 the others define); T is the ratio of the two chambers divided by the
 transmission of the air path between them, 0.8679 +/- 0.0009. The calibration
 was recorded in a separate beamtime on the same ion chambers; its eight points
-are constants of `abs_xsec.py` and are drawn in Supplementary Fig. 2. Lengths are in
+are constants of `abs_xsec.py` and are drawn in Supplementary Fig. 3. Lengths are in
 millimetres, so every absolute axis is in mm^-1, ten times smaller than the
 cm^-1 the literature more often quotes. The implementation reproduces the
 original beamline notebooks (not in this repository) to 2% when the thickness
@@ -211,17 +213,26 @@ the points sit on the edge of the beamstop shadow. Loading D8 was measured at
 reference is the later one, H0403.
 
 **Speckle contrast** (`xpcs_fit.measure_beta()`, `contrast_2021-3.py`; Supplementary
-Note 3.4). beta is a property of the beam and the detector, so it is
+Note 3.4, Supplementary Fig. 4). beta is a property of the beam and the detector, so it is
 measured once and held fixed in every fit. The correlation function of a
-static sample is flat at 1 + beta. On the static standard B0005 (NIST glassy
-carbon) the flat level is taken in every Q bin, and beta = 0.141 is the
-inverse-variance mean over the nine bins between 0.0085 and 0.0165 A^-1. The
-five fitted bins read lower, 0.1226-0.1390: the standard is scratched, and its
-static parasitic scattering depresses the apparent contrast most at low Q. The
-band stops before a dip at 0.0175-0.0185 A^-1 and before the bin of a stuck
-pixel at 0.0214 A^-1. One scalar serves every bin and every group, because
-inside the plateau the bin-to-bin scatter is noise that a per-bin beta would
-feed into f.
+static sample is flat at 1 + beta. On the static standard B0005, the glassy-carbon
+coupon NIST SRM 3600 (Allen et al., J. Appl. Cryst. 50, 462-474, 2017;
+used here only as a static scatterer), a constant is fitted to g2 in every Q bin (`flat_level`, delays below
+2 s), and a constant fitted to the values of the nine bins between 0.0085 and
+0.0165 A^-1 gives beta = 0.1413 +/- 0.0004 (`fit_constant`); both steps use
+`curve_fit` with `absolute_sigma=False`. Supplementary Fig. 4a shows g2 of the
+standard at 0.0125 A^-1 with its constant, and Fig. 4b the nine values with theirs. The nine values scatter by more than
+their own uncertainties (reduced chi^2 71), so the scaling by the reduced
+chi^2 sets the uncertainty of beta. A straight line through the nine values
+changes by -1.0 +/- 1.1% across the band: beta does not fall with Q there,
+whereas a finite longitudinal coherence length would lower it more and more
+with Q. The five fitted bins read lower, 0.1226-0.1390: the standard is
+scratched, and its static parasitic scattering depresses the apparent contrast
+most at low Q. The band stops before two bins at 0.0175-0.0185 A^-1 that read
+low and are not flat in delay, and before the bin of a stuck pixel at
+0.0214 A^-1. One value of beta serves every bin and every group and is held
+fixed in every g2 fit; its uncertainty, 0.3% of the value, is not carried into
+the fits.
 
 **The correlation-function fit** (`xpcs_fit.py`; Supplementary Notes 4.1-4.3).
 Equation 2 is fitted to the five lowest dynamic Q bins, 0.00359-0.00756 A^-1
@@ -234,12 +245,19 @@ fast term has fallen to 1/e of its amplitude whatever p_fast is, so D0 is the
 rate of the fast decay and compares groups whose stretching differs (a mean
 relaxation time would carry a further factor Gamma(1/p)/p, 1 at p = 1 but 120
 at p = 0.2, set by the tail of the decay). The fit
-minimises the error-weighted residuals with `scipy.optimize.least_squares`,
-using the stored g2 uncertainties, within the bounds 0 <= f <= 1,
-1 <= tau_slow <= 1e4 s, 0.2 <= p <= 3 and 1e2 <= D0 <= 1e10 A^2/s. Parameter
-uncertainties are the square roots of the diagonal of the pseudo-inverse of
-J^T J, so a parameter that settles on a bound (f = 1 in some mobile groups)
-leaves the others defined. With p_fast free the fit has local minima in which
+minimises the error-weighted residuals with `scipy.optimize.curve_fit`, within
+the bounds 0 <= f <= 1, 1 <= tau_slow <= 1e4 s, 0.2 <= p <= 3 and
+1e2 <= D0 <= 1e10 A^2/s. Each point is weighted by the stored g2 uncertainty.
+For one acquisition the correlator (boost_corr 0.1.7, recorded in each file)
+gives the standard error of the pixel-wise g2 over the pixels of the Q bin;
+`average_datasets` in `common/utils.py` combines the acquisitions of a group as
+the uncertainty of their mean, sqrt(sum sigma_i^2)/N. Parameter uncertainties
+are one standard deviation from the covariance matrix with
+`absolute_sigma=False`, as in every fit of the repository: `curve_fit` takes the
+pseudo-inverse of J^T J from a singular-value decomposition of the Jacobian J,
+so a parameter that settles on a bound (f = 1 in some mobile groups) leaves the
+others defined, and multiplies it by the reduced chi^2 of the fit (0.9-3.3).
+tau_fast = 1/(D0 Q^2) carries the relative uncertainty of D0. With p_fast free the fit has local minima in which
 the fast term imitates the slow one, so `fit_seeded()` first fits with p_fast
 held at each of 0.20, 0.25, ..., 1.30, then releases it from the best of those
 and keeps the released fit only if its chi^2 is no worse. p_fast is free in
@@ -249,8 +267,10 @@ each group, because it falls from about 1 to about 0.2 as a sample arrests.
 A group is fitted when the median g2 uncertainty at the lowest Q between 1e-4
 and 1e-2 s is at most 0.016, a noise limit carried over from an earlier
 analysis, and kept when its reduced chi^2 is below 10; 34 groups pass. Where f
-at the lowest Q is below 0.25 the fast decay is too weak to fix a rate, and D0
-is drawn as an open grey star and left out of the quoted rate ranges. Arrest
+at the lowest Q is below 0.25 the fit does not fix D0 (holding p_fast anywhere
+from 0.15 to 0.25 changes D0 four-fold or more at nearly the same chi^2), so D0
+and p_fast of those groups are not drawn and are left out of the quoted rate
+ranges. Arrest
 counts as under way once f at the lowest Q falls below 0.85. Panel a shows
 the SAXS of every group at the target, 38 in all: circles where g2 was fitted,
 triangles where it was too noisy to fit (the first three groups at 28.00 C and
@@ -267,16 +287,15 @@ each isothermal experiment) and the number of groups at the target and fitted.
 **The temperature collapse and the SAXS on the same rescaled time axis**
 (`arrest_vs_temperature.py`; Supplementary Notes 5.1 and 5.2). f at the lowest Q of all 34
 groups is fitted with one master curve, f = f_0 / [1 + (t~/t~_c)^n] (f_0 is `A` in the script) with
-t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty floored
-at 0.01. This form is a generalized Lorentzian: a Lorentzian with a free
+t~ = t_w exp[(T - T0)/T_s], each point weighted by its fit uncertainty
+(1/sigma_f^2, as in the g2 fits). This form is a generalized Lorentzian: a Lorentzian with a free
 exponent n in place of 2 (Eq. 4 of the paper). T0 = 28.00 °C is an arbitrarily chosen reference temperature:
 exp[(T - T0)/T_s] factorises, so T0 slides the curve along t~ and leaves T_s
 unchanged. `fit_bin` fits with `scipy.optimize.curve_fit`, with t~_c fitted as
-ln t~_c. The uncertainty of each of the four fitting parameters is one standard
+ln t~_c and no upper bound on n. The uncertainty of each of the four fitting parameters is one standard
 deviation from the covariance matrix with `absolute_sigma=False`: the
-covariance is multiplied by the reduced chi^2 (67 at the lowest Q), because the
-points scatter about the master curve by about 8 times their uncertainties, so
-the parameter uncertainties include that scatter. The uncertainty of t~_c is
+covariance is multiplied by the reduced chi^2 (876 at the lowest Q), as in
+every fit of the repository. The uncertainty of t~_c is
 carried from that of ln t~_c as t~_c * s.d.(ln t~_c). Each higher Q bin is
 collapsed on its own the same way. The low-Q
 intensity, Ibar_lowQ in the paper, is the mean absolute I(Q) of each group over
@@ -314,8 +333,8 @@ prints the same reading for thresholds of 0.3 to 0.7.
 measured half-arrest times on a logarithmic axis against T. Both bands of
 slope pass through the mean temperature of the three points and the geometric
 mean of their times, so only slopes are compared. The gray band spans the T_s
-of the five Q bins, each widened by its s.d. (0.231-0.278 K, i.e.
-an enthalpy barrier of 2.7-3.3 MJ/mol by dH = R T^2/T_s at 301.5 K); the purple band spans the
+of the five Q bins, each widened by its s.d. (0.247-0.287 K, i.e.
+an enthalpy barrier of 2.6-3.1 MJ/mol by dH = R T^2/T_s at 301.5 K); the purple band spans the
 slopes that would follow if the barrier were the transition enthalpy of one
 (VPAVG)30 chain, 172-462 kJ/mol (T_s = 1.64-4.39 K). The 28.00 °C sample never reached f = 0.5 and is left
 out. Fig. 4b pairs f at the lowest Q of each fitted group with the low-Q
@@ -323,14 +342,15 @@ intensity of the same group, matched by the group midpoint; the script stops
 if a midpoint matches more or fewer than one SAXS group. The gray line of
 Fig. 4b is not fitted to that panel and adds no parameter: it pairs the master
 curve of f (Fig. 3b) with the master curve of the low-Q intensity (Fig. 4a) at
-the same t~ (Eq. 6 of the paper), over the t~ of the fitted groups. Figs. 3 and 4 are drawn at
+the same t~ (Eq. 6 of the paper), over t~ = 1e2-1e7 s, so that it runs across the panel and
+down to f = 0, which it approaches as the intensity approaches I_inf. Figs. 3 and 4 are drawn at
 5.0 in rather than 7.0 in, so that their two panels come out square
 (`DOUBLE_COL_NARROW` in `figure_style.py`); Fig. 5 is a single panel at the single-column width.
 
 **The enthalpy barrier** (`arrest_vs_temperature.py`; Supplementary Notes 6.1 to 6.3).
 Over the 0.75 K spanned, the rescaling exp[(T - T0)/T_s] and the rate of a
-thermally activated step, k = kappa (k_B T/h) exp(dS/R) exp(-dH/RT) (Eqs. 7
-and 8 of the paper), have the same slope d ln(rate)/dT when kappa is constant
+thermally activated step, k = kappa (k_B T/h) exp(dS/R) exp(-dH/RT) (Eq. 7
+of the paper, with dG = dH - T dS), have the same slope d ln(rate)/dT when kappa is constant
 and the 1/T from k_B T/h is neglected; changes of dH and dS with temperature
 cancel in that slope. The enthalpy barrier is therefore dH = R T^2/T_s,
 taken at the mean of the four temperatures, 301.5 K, with the uncertainty
@@ -341,20 +361,20 @@ script prints that value too. In Fig. 5 the band for the transition enthalpy
 of one chain is purple, a hue none of the four temperatures uses.
 
 **The ramp before t_w = 0** (`arrest_vs_temperature.py`; Supplementary Note 6.6,
-Supplementary Fig. 10). t_w counts from arrival at the target, but the
+Supplementary Fig. 11). t_w counts from arrival at the target, but the
 0.1 °C/min ramp from 20 °C comes first. `ramp_time(T, T_s)` integrates
 exp[(T_RTD - T)/T_s] over the RTD readings of `trace_2021-3.csv` up to
 t_w = 0 (trapezoid rule, one reading per acquisition): the time, counted at the
 target temperature, that the rescaled time would advance on the ramp if the same T_s
-held there. It comes to T_s divided by the heating rate, 152-153 s at
-T_s = 0.256 K, and does not depend on T0. With `ramp=True`, `fit_bin` adds that
+held there. It comes to T_s divided by the heating rate, 160-161 s at
+T_s = 0.269 K, and does not depend on T0. With `ramp=True`, `fit_bin` adds that
 time to every t_w at each T_s it tries, so T_s and the added time are fitted
 together and no parameter is added; the uncertainties come from the scaled
 covariance as without the ramp. With `ramp=True`, `fit_saxs` adds the same time
 to the waiting times of the low-Q intensity, at the T_s refitted to f.
-Supplementary Fig. 10 redraws Fig. 5 with both readings. Its gray band runs
+Supplementary Fig. 11 redraws Fig. 5 with both readings. Its gray band runs
 from the lowest per-bin T_s less its s.d. to the highest plus its s.d., over
-both readings (0.231-0.294 K), and both bands pass through the mean
+both readings (0.247-0.297 K), and both bands pass through the mean
 temperature of the three samples and the geometric mean of their six
 half-arrest times.
 
