@@ -1,10 +1,11 @@
 """The two-mode correlation-function model (Equation 2 of the main text) and its fits,
-and the speckle contrast beta measured on the static standard.
+the speckle contrast beta measured on the static standard, and the straight-line
+fit the other scripts share (fit_line).
 
 Every figure script and general_model_check.py fit g2 through the functions
 here, so all figures show one model applied one way.  Like every other fit in
 the repository, the fits use scipy.optimize.curve_fit with absolute_sigma=False.
-The choices behind the fit are described in the repository README.
+The choices behind the fit are described in analysis/README.md.
 """
 
 import h5py
@@ -19,7 +20,7 @@ BASELINE = 1.0
 
 # beta is read from the flat part of the static standard, not from the five
 # fitted bins, where parasitic scattering of the scratched standard lowers the
-# apparent contrast (README).
+# apparent contrast (analysis/README.md).
 BETA_BAND = (0.0085, 0.0165)          # A^-1
 
 # p_fast values of the profile that seeds every fit (fit_seeded)
@@ -52,6 +53,19 @@ def fit_constant(y, sigma):
 
     p, cov = curve_fit(constant, x, y, p0=[np.mean(y)], sigma=sigma, absolute_sigma=False)
     return float(p[0]), float(np.sqrt(cov[0, 0]))
+
+
+def fit_line(x, y):
+    """A straight line fitted to (x, y) by curve_fit, every point with the same
+    weight: (slope, intercept)."""
+
+    # curve_fit calls this with x and each trial slope and intercept
+    def line(x, slope, intercept):
+        return slope * x + intercept
+
+    # a straight line has only one minimum, so the starting values do not matter
+    p, cov = curve_fit(line, x, y, p0=[0.0, np.mean(y)])
+    return float(p[0]), float(p[1])
 
 
 def flat_level(tau, g, e):

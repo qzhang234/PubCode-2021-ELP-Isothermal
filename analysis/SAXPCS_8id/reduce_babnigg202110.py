@@ -2,7 +2,7 @@
 
 BEAMLINE-ONLY: reads /gdata (amber, adamite, amazonite), and averages through
 average_ranges.py, a copy of the companion repository's reduction module (see
-the repository README).  This script sets its prefix and out_dir and calls only
+analysis/README.md).  This script sets its prefix and out_dir and calls only
 its process_group(); the companion's FILE_RANGES and main() are not used.
 Everything downstream reads only what this writes.
 
@@ -10,7 +10,7 @@ Everything downstream reads only what this writes.
     python reduce_babnigg202110.py empties    # the six candidate backgrounds
 
 Run both after a reprocessing: the first call does not rebuild the background
-averages.  The repository README describes what is written.
+averages.  analysis/README.md describes what is written.
 """
 
 import os

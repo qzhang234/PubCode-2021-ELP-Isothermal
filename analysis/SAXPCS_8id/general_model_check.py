@@ -160,7 +160,7 @@ slope_f0 = []
 for k in range(len(S['seeded'])):
     tau_fast = S['seeded'][k]['tau_fast']
     if np.all(np.isfinite(tau_fast)) and np.all(np.asarray(tau_fast) > 0):
-        slopes.append(np.polyfit(log_q, np.log(tau_fast), 1)[0])
+        slopes.append(xpcs_fit.fit_line(log_q, np.log(tau_fast))[0])
         slope_f0.append(S['diff'][k]['f'][Q0])
 slopes = np.array(slopes)
 slope_f0 = np.array(slope_f0)

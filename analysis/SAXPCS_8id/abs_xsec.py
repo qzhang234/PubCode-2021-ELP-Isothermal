@@ -13,11 +13,13 @@ chambers, averaged over the acquisitions the file contains:
     F = CAL_A * (Up_IC / t_exp) + CAL_B
     T = Dn_IC / Up_IC / AIR_TRANSMISSION
 CAL_A, CAL_B and AIR_TRANSMISSION come from the eight attenuation points
-below; the repository README describes the calibration.  Used by
+below; analysis/README.md describes the calibration.  Used by
 series_2021_3.py, temperature_series_2021-3.py and calibration_figure.py.
 """
 
 import numpy as np
+
+from xpcs_fit import fit_line
 
 # --- fixed beamline constants (from the experiment log) ---
 DET_DIST_MM      = 7800.0    # sample-to-detector distance, 7.8 m
@@ -39,7 +41,7 @@ CAL_PHOTONS = np.array([1.49e10, 8.12e9, 3.75e9, 1.97e9, 1.06e9, 6.71e8, 4.66e8,
 CAL_CROP    = 1              # the unattenuated point lies off the line and is not fitted
 
 # photons = CAL_A * Up_IC + CAL_B, fitted to the seven attenuated points
-CAL_A, CAL_B = np.polyfit(CAL_UPIC[CAL_CROP:], CAL_PHOTONS[CAL_CROP:], 1)
+CAL_A, CAL_B = fit_line(CAL_UPIC[CAL_CROP:], CAL_PHOTONS[CAL_CROP:])
 
 # transmission of the air path between the chambers: mean and sample standard
 # deviation of (Dn_IC - dark) / (Up_IC - dark) over the same seven points

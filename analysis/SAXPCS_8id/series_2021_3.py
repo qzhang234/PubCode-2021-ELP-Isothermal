@@ -8,7 +8,7 @@ general_model_check.py, so all of them use one t_w and one I(Q):
 - I(Q) is absolute (abs_xsec.py) with BG_COEF times the empty cell E0411
   subtracted.
 
-The repository README explains both choices.  Reads data_2021-3/ only.
+analysis/README.md explains both choices.  Reads data_2021-3/ only.
 """
 
 import csv
@@ -27,7 +27,7 @@ DATA = os.path.join(HERE, 'data_2021-3')
 TRACE = os.path.join(DATA, 'trace_2021-3.csv')
 BACKGROUND = os.path.join(DATA, 'Average_E0411_Empty_3_006C_att00_Rq0_00001_00050_results.hdf')
 BAND = (0.004, 0.008)                 # A^-1, the low-Q band of Figure 4 and of the trace
-BG_COEF = 0.80                        # fraction of the empty cell subtracted (README)
+BG_COEF = 0.80                        # fraction of the empty cell subtracted (analysis/README.md)
 # One hue and one marker shape per temperature, 28.00 to 28.75 C: blue, green,
 # orange, red (through figure_style.hsv_colors); circle, square, triangle, diamond.
 T_HUES = (0.66, 0.33, 0.09, 0.0)

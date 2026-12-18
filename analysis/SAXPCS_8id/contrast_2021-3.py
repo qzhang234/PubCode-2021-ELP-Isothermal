@@ -6,8 +6,8 @@ standard in one Q bin, with the constant fitted to it; (b) the beta of every Q
 bin in xpcs_fit.BETA_BAND, 0.0085-0.0165 A^-1, with the constant fitted to them,
 which is the beta of every fit (xpcs_fit.measure_beta).  The script also prints
 the change of beta across the band from a straight line and the lower values the
-standard reads in the five bins the sample is analysed in.  See the repository
-README.  Reads data_2021-3/ only.
+standard reads in the five bins the sample is analysed in.  See
+analysis/README.md.  Reads data_2021-3/ only.
 """
 
 import os

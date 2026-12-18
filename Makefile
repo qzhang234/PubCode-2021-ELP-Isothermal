@@ -105,7 +105,8 @@ $(F_ARREST) &: $(ANA)/SAXPCS_8id/arrest_vs_temperature.py $(ANA)/SAXPCS_8id/abs_
 	cd $(ANA)/SAXPCS_8id && $(PY) arrest_vs_temperature.py
 
 # Reads no data: every point is a constant of abs_xsec.py.  See its docstring.
-$(F_CALIB): $(ANA)/SAXPCS_8id/calibration_figure.py $(ANA)/SAXPCS_8id/abs_xsec.py $(COMMON)
+# abs_xsec.py fits the calibration line with fit_line() of xpcs_fit.py.
+$(F_CALIB): $(ANA)/SAXPCS_8id/calibration_figure.py $(ANA)/SAXPCS_8id/abs_xsec.py $(XFIT) $(NEXUS) $(COMMON)
 	cd $(ANA)/SAXPCS_8id && $(PY) calibration_figure.py
 
 # The speckle contrast of the static standard, with its uncertainty (Fig. S4)

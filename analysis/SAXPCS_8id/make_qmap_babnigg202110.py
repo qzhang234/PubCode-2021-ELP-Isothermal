@@ -18,7 +18,7 @@ centre (x=512.2, y=260.6) in NeXus orientation, the transpose of the Data
 Exchange value.  Mask: the 2021-3 beamstop, the detector blemish map, the
 pixels the 2021 Matlab mask excluded, and the stuck pixels (30, 340) and
 (63, 166); then q >= 0.0032 A^-1.  Partition: 270 x 8 static, 27 x 1 dynamic,
-linear.  The repository README gives the provenance in more detail.
+linear.  analysis/README.md gives the provenance in more detail.
 """
 
 import os

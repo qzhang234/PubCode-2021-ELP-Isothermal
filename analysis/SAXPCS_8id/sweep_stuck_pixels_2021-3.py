@@ -8,7 +8,7 @@ and each pixel is compared with the median of its own q ring.  A stuck pixel
 is high in every group, including the air and the empty cells; a pixel high
 only in the ELP data is sample scattering.  The ratio threshold is walked down
 from 50 to 3 until the list stops growing.  The sweep found (63, 166) besides
-the already masked (30, 340); see the repository README.
+the already masked (30, 340); see analysis/README.md.
 
     python sweep_stuck_pixels_2021-3.py                 # sweep and report
     python sweep_stuck_pixels_2021-3.py --nacq 12       # more acquisitions per group

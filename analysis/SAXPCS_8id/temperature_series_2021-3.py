@@ -11,7 +11,7 @@ the fits of Equation 2, (c) the fast fraction f in the five Q bins with D0 on
 the right axis, and (d)-(g) g2 at the four other Q bins.
 
 Reads data_2021-3/ only.  The analysis choices (waiting-time origin, background, contrast,
-fit, group selection) are explained in the repository README.
+fit, group selection) are explained in analysis/README.md.
 """
 
 import os
@@ -48,7 +48,7 @@ RUNS = {'H0402': ('H0402_D8_280C10p', 'D8', 28.00),
         'H0413': ('H0413_D9_287C10p', 'D9', 28.75)}
 # The 6 C reference of each loading.  D8's is H0403, measured after its
 # isothermal experiment: H0402, measured before it, still holds undissolved
-# material (README).
+# material (analysis/README.md).
 REFS = {'H0402': 'H0403_D8_060C10p', 'H0407': 'H0407_D6_060C10p',
         'H0404': 'H0404_D7_060C10p', 'H0413': 'H0413_D9_060C10p'}
 QI = [0, 1, 2, 3, 4]                  # the five lowest Q bins, 175 to 83 nm
@@ -106,11 +106,11 @@ print(f'background E0411: coefficient {COEF_BG:.4g}, absolute band mean '
 # The coefficient that makes each 6 C reference flattest, and the shape that
 # BG_COEF leaves.  Each reference is reduced to its median in FIT_NBINS
 # logarithmic Q bins and divided by its plateau, so every decade of Q counts
-# equally (README, "Background subtraction").
+# equally (analysis/README.md, "Background subtraction").
 FIT_BAND = (0.0036, 0.0305)           # A^-1; starts at the lowest fitted Q bin
 FIT_NBINS = 9
 PLATEAU_BAND = (0.012, 0.0305)        # A^-1, where every reference is flat
-ALPHA_GRID = np.arange(0.70, 1.15, 0.0025)
+ALPHA_GRID = np.arange(0.70, 2.00, 0.0025)
 
 
 def binned_median(q, y):
@@ -147,7 +147,11 @@ def flattest_coef(path):
     cost = []
     for a in ALPHA_GRID:
         cost.append(flatness(Q_BG, I - a * COEF_BG * I_BG))
-    return float(ALPHA_GRID[int(np.argmin(cost))])
+    best = int(np.argmin(cost))
+    # a minimum at either end of the grid is the end of the scan, not the flattest coefficient
+    if best == 0 or best == len(ALPHA_GRID) - 1:
+        raise ValueError(f'{path}: the flattest coefficient lies outside ALPHA_GRID')
+    return float(ALPHA_GRID[best])
 
 
 flattest_text = []
@@ -160,6 +164,17 @@ for h in REFS:
     rise, step = shape(Q_BG, I - BG_COEF * COEF_BG * I_BG)
     print(f'   {REFS[h]}: at {BG_COEF:.2f} the 6 C reference rises {rise:.2f}x toward low Q '
           f'and turns back up by at most {step * 100:.0f}%')
+
+# The earlier 6 C measurement of loading D8, which is not used as a reference: its
+# flattest coefficient, and the power law of its excess over the later measurement
+# from the lowest fitted Q bin to the top of the low-Q band.
+EARLY_D8 = os.path.join(DATA, 'Average_H0402_D8_060C10p_att00_Rq0_00001_00020_results.hdf')
+q_early, I_early = abs_iq(EARLY_D8)
+I_late = abs_iq(ref_file('H0402'))[1]                # on the same Q grid as the earlier one
+low_q = (q_early >= FIT_BAND[0]) & (q_early < BAND[1])
+excess_exponent = xpcs_fit.fit_line(np.log(q_early[low_q]), np.log(I_early[low_q] - I_late[low_q]))[0]
+print(f'   the earlier 6 C measurement of D8 (H0402_D8_060C10p): flattest at {flattest_coef(EARLY_D8):.3f}; '
+      f'its excess over the later one falls as Q^{excess_exponent:.1f} over {FIT_BAND[0]}-{BAND[1]} A^-1')
 
 
 # --- per-acquisition trace: time, temperature, absolute band intensity -------
@@ -466,7 +481,7 @@ for h, (run, sample, target) in RUNS.items():
         if axq:
             label_panels(axq, dx=-14, start=3)   # no y tick labels to clear there
 
-        # (a) SAXS, from the lowest fitted Q bin outward (README): the 6 C reference,
+        # (a) SAXS, from the lowest fitted Q bin outward (analysis/README.md): the 6 C reference,
         # the ~20 C reference and every group at the target.  Circles: g2 was fitted;
         # triangles: too noisy to fit, shown in (a) only.
         key = []

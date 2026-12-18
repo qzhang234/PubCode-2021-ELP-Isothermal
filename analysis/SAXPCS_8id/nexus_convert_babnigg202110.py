@@ -13,7 +13,7 @@ The ion chambers, ring current, start and end times, geometry, detector name
 and sample temperatures are read from the archive; a field an acquisition did
 not record is written as NaN, never as a placeholder.  The beam centre is the
 refined (x=510.5, y=259.5) in NeXus orientation, and beam_center_position_x/y
-equal position_x/y so the reader adds no offset; the README explains both.
+equal position_x/y so the reader adds no offset; analysis/README.md explains both.
 
     python nexus_convert_babnigg202110.py                 # dry run
     python nexus_convert_babnigg202110.py --apply

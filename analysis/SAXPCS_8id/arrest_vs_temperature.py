@@ -8,7 +8,7 @@ Writes, next to this script,
   FigureS13_Half_Arrest_Ramp.pdf      SI Fig. S11: Fig. 5 with the heating ramp counted
 and prints the numbers the text quotes with them.
 
-Reads data_2021-3/ only.  The analysis choices are explained in the repository README.
+Reads data_2021-3/ only.  The analysis choices are explained in analysis/README.md.
 """
 
 import os
@@ -185,7 +185,7 @@ def fit_bin(qi, ts_fixed=None, ramp=False):
 
 # Figure 3b: the lowest Q, every isothermal experiment.  absolute_sigma=False scales
 # the covariance by the reduced chi^2, because the points scatter about the master
-# curve by more than their uncertainties (README).
+# curve by more than their uncertainties (analysis/README.md).
 params, perr, CHI_Q0, N_Q0 = fit_bin(Q0)
 AMP, LXC, NEXP, TS = params
 AMP_UNC, LXC_UNC, NEXP_UNC, TS_UNC = perr
@@ -377,7 +377,7 @@ print(f'\nthe band: the mean intensity over {BAND_WIDE[0]}-{BAND_WIDE[1]} A^-1 a
 
 
 # --- enthalpy barrier and bond number -----------------------------------------
-# dH = R T^2 / T_s (README).  An Arrhenius analysis reports the same number as the
+# dH = R T^2 / T_s (analysis/README.md).  An Arrhenius analysis reports the same number as the
 # activation energy E_a, which is why the variables below are named EA.
 R_GAS = 8.314462618                    # J mol^-1 K^-1
 T_MEAN = 273.15 + np.mean(list(RUNS.values()))   # K, mean of the four temperatures
@@ -514,12 +514,12 @@ print(f'   Luan 1991: 0.5 M NaCl raises the enthalpy {3.01 / 2.76:.3f}-fold (2.7
 # --- the time to half arrest against temperature (Figure 5) -------------------
 # Two bands of slope through one common point, so that only slopes are compared:
 # the enthalpy barrier (the T_s of the five Q bins) and the transition enthalpy
-# of one chain, converted with T_s = R T^2 / dH (README).
+# of one chain, converted with T_s = R T^2 / dH (analysis/README.md).
 HALF_T = np.array(sorted(HALF))                                  # C
 HALF_TIME = np.array([HALF[T][0] for T in HALF_T])               # s
 T_COMMON = float(np.mean(HALF_T))
 TIME_COMMON = float(np.exp(np.mean(np.log(HALF_TIME))))
-TS_THREE = -1.0 / np.polyfit(HALF_T, np.log(HALF_TIME), 1)[0]   # K, from the three times alone
+TS_THREE = -1.0 / xpcs_fit.fit_line(HALF_T, np.log(HALF_TIME))[0]   # K, from the slope of the three times alone
 TS_BAND_LO = float(np.min(TS_BIN - TS_BIN_ERR))
 TS_BAND_HI = float(np.max(TS_BIN + TS_BIN_ERR))
 TS_HEAT_LO = R_GAS * T_MEAN**2 / DH_CHAIN_HI
@@ -544,14 +544,15 @@ print(f'   the three times alone: T_s {TS_THREE:.3f} K = enthalpy barrier {R_GAS
       f'off the line through the outer two')
 T_AXIS = 273.15 + np.linspace(28.1, 28.9, 161)                  # K, the axis of Figure 5
 ln_arrhenius = EA / (R_GAS * T_AXIS)                             # ln of a time that varies as exp(dH/RT), up to a constant
-bend = ln_arrhenius - np.polyval(np.polyfit(T_AXIS, ln_arrhenius, 1), T_AXIS)
+slope_axis, intercept_axis = xpcs_fit.fit_line(T_AXIS, ln_arrhenius)
+bend = ln_arrhenius - (slope_axis * T_AXIS + intercept_axis)
 print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA / 1e6:.2f} MJ/mol is straight to within '
       f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
 
 # --- the ramp before t_w = 0 (SI Fig. S11) ------------------------------------
 # If the temperature scaling of Figure 3b also held on the 0.1 C/min ramp, the ramp
 # adds ramp_time(T, T_s) to every waiting time.  T_s is refitted with that time
-# included, and no parameter is added (README).
+# included, and no parameter is added (analysis/README.md).
 params_ramp, perr_ramp, CHI_RAMP, n_ramp = fit_bin(Q0, ramp=True)
 TS_RAMP = params_ramp[3]
 TS_RAMP_UNC = perr_ramp[3]
@@ -570,7 +571,7 @@ print('\nthe ramp before t_w = 0, if the temperature scaling of Figure 3b held o
 for T in sorted(RAMP):
     t_ramp, below = RAMP[T]
     last_kelvin = below >= -1.0
-    heating_rate = np.polyfit(t_ramp[last_kelvin], below[last_kelvin], 1)[0] * 60
+    heating_rate = xpcs_fit.fit_line(t_ramp[last_kelvin], below[last_kelvin])[0] * 60   # C/min, from the slope
     rate = np.exp(below / TS_RAMP)
     parts = []
     for span in (0.25, 0.5, 1.0):
@@ -600,7 +601,7 @@ print(f'   SAXS band intensity with the ramp included, at {TS_RAMP:.3f} K: scatt
 # holds both readings of the five Q bins, with and without the ramp.
 HALF_ADDED = np.array([ramp_time(T, TS_RAMP) for T in HALF_T])
 HALF_TIME_RAMP = HALF_TIME + HALF_ADDED
-TS_THREE_RAMP = -1.0 / np.polyfit(HALF_T, np.log(HALF_TIME_RAMP), 1)[0]
+TS_THREE_RAMP = -1.0 / xpcs_fit.fit_line(HALF_T, np.log(HALF_TIME_RAMP))[0]
 TS_BOTH_LO = float(min(TS_BAND_LO, np.min(TS_BIN_RAMP - TS_BIN_RAMP_ERR)))
 TS_BOTH_HI = float(max(TS_BAND_HI, np.max(TS_BIN_RAMP + TS_BIN_RAMP_ERR)))
 EA_BOTH_LO = R_GAS * T_MEAN**2 / TS_BOTH_HI

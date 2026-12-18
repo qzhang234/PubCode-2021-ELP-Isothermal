@@ -20,6 +20,7 @@ import h5py
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.optimize import curve_fit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
@@ -65,14 +66,21 @@ def pind_to_flux(pind_current):
 
 def ic_to_pind_slope(csv_path):
     """Slope of calibrated PIN current against upstream IC, fitted through the
-    origin over the rows where both are positive numbers (not saturated)."""
+    origin with curve_fit over the rows where both are positive numbers (not
+    saturated)."""
     df = pd.read_csv(csv_path)
     ic = pd.to_numeric(df['Up IC (120 nA, 1e9 scale)'], errors='coerce')
     pind = pd.to_numeric(df['Calibrated pind'], errors='coerce')
     good = ic.notna() & pind.notna() & (ic > 0) & (pind > 0)
     x = ic[good].values
     y = pind[good].values
-    return np.sum(x * y) / np.sum(x * x)          # least squares through the origin
+
+    # curve_fit calls this with x and each trial slope
+    def through_origin(x, slope):
+        return slope * x
+
+    p, cov = curve_fit(through_origin, x, y, p0=[np.mean(y) / np.mean(x)])
+    return float(p[0])
 
 
 def flux_label(f):
