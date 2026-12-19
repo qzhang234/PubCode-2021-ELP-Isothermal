@@ -1,7 +1,7 @@
 """The waiting-time origin and the absolute SAXS of the 2021-3 temperature series.
 
-Shared by temperature_series_2021-3.py, arrest_vs_temperature.py and
-general_model_check.py, so all of them use one t_w and one I(Q):
+Shared by temperature_series_2021-3.py and arrest_vs_temperature.py, so both
+use one t_w and one I(Q):
 
 - t_w = 0 is the first acquisition at which the stage RTD has reached its
   target, and each averaged group sits at the midpoint of its acquisitions;

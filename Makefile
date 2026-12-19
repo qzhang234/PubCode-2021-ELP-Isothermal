@@ -6,7 +6,6 @@
 #   make submission package standalone LaTeX sources with embedded references
 #   make all        figures + papers
 #   make check      report undefined citations / references / missing figures
-#   make robustness recompute the robustness numbers of the Methods and Supplementary Note 3.4 (no figure)
 #   make clean      remove LaTeX aux files (keeps the PDFs)
 #
 # Figure 1 (Setup.pdf) is the approved illustrator schematic and is NOT
@@ -80,7 +79,7 @@ NEXUS     := $(ANA)/SAXPCS_8id/nexus_read.py
 # temperature-series scripts.
 SERIES    := $(ANA)/SAXPCS_8id/series_2021_3.py
 
-.PHONY: all figures papers submission main si cover check robustness clean distclean env
+.PHONY: all figures papers submission main si cover check clean distclean env
 
 all: figures papers
 
@@ -183,14 +182,6 @@ check:
 	@echo "== missing figures =="
 	@grep -hE "No file|not found" $(BUILD)/*.log 2>/dev/null | grep -iE '\.pdf|\.png' || true
 	@echo "== done (no lines under a heading means clean) =="
-
-# --- the robustness check of the Methods and Supplementary Note 3.4 ---------
-# Numbers only; this one draws nothing, so it is a prerequisite of nothing and
-# `make all` does not run it.  It refits all 34 groups five ways (listed in its
-# docstring) and takes about six minutes.  Run it when that text is
-# rewritten or the 2021-3 data are reprocessed, and paste its output into it.
-robustness:
-	cd $(ANA)/SAXPCS_8id && $(PY) general_model_check.py
 
 # --- cleaning ---------------------------------------------------------------
 clean:

@@ -29,7 +29,7 @@ from common.figure_style import (SINGLE_COL, DOUBLE_COL, DOUBLE_COL_NARROW, MS, 
                                  key_rows, label_panels, save_fig)
 import xpcs_fit                                                           # noqa: E402
 from nexus_read import read_start_time, read_g2                           # noqa: E402
-from series_2021_3 import (DATA, BAND, T_HUES, T_MARKERS, abs_iq, acquisitions,  # noqa: E402
+from series_2021_3 import (DATA, BAND, T_HUES, T_MARKERS, acquisitions,  # noqa: E402
                            band_intensity, group_files, group_midpoint)
 
 STANDARD = os.path.join(DATA, 'Average_B0005_12IDB_Standard_006C_att00_Rq0_00001_00100_results.hdf')
@@ -50,7 +50,6 @@ BETA = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')[0]   # its unce
 series = {}                           # run -> (T, t_w, f[group, bin], f_err[group, bin]) of the fitted groups
 saxs = {}                             # run -> (T, t_w, band intensity) of every group at the target
 base = {}                             # run -> band intensity of the first 20 acquisitions of the ramp, ~20 C
-hold_files = {}                       # run -> every group at the target
 D0S = {}                              # run -> D0 (A^2/s) of each fitted group, in the order of series
 QVALS = None
 for run, T in RUNS.items():
@@ -63,7 +62,6 @@ for run, T in RUNS.items():
     d_fit = []
     t_all = []
     I_all = []
-    hold_files[run] = []
     for fp in files:
         with h5py.File(fp, 'r') as hf:
             start = (read_start_time(hf) - t0).total_seconds()
@@ -73,7 +71,6 @@ for run, T in RUNS.items():
         tw = group_midpoint(fp, frame, t_acq)
         t_all.append(tw)
         I_all.append(band_intensity(fp))
-        hold_files[run].append(fp)
         if np.median(g2e[(tau > 1e-4) & (tau < 1e-2), 0]) > ERR_MAX:
             continue                  # too noisy to fit
         r = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, BETA)
@@ -287,16 +284,6 @@ for run, (T, t, I) in saxs.items():
                   f'and {I[k] / np.exp(saxs_master(lx_one, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])):.2f}x the master curve at its t~')
 
 
-def crossing(f0, t, threshold):
-    """t_w at which f0 first falls below threshold, interpolated between the two
-    groups that bracket it, or None if it never does so after the first group."""
-    below = np.nonzero(f0 < threshold)[0]
-    if len(below) == 0 or below[0] == 0:
-        return None
-    j = below[0]
-    return np.interp(threshold, [f0[j], f0[j - 1]], [t[j], t[j - 1]])
-
-
 # Half arrest: f at the lowest Q falls to 0.5.
 HALF = {}
 for run, (T, t, F, E) in series.items():
@@ -313,34 +300,6 @@ for run, (T, t, F, E) in series.items():
     print(f'   {T:.2f} C: half arrested at t_w {t_half:.0f} s, band {I_half:.1f} mm^-1 = {I_half / base[run]:.0f}x its '
           f'~20 C level; then {I_s[-1] / I_half:.1f}x more by the end, while f0 falls 0.50 -> {f0[-1]:.2f}')
 print(f'   time to f0 = 0.5 shortens {HALF[28.25][0] / HALF[28.75][0]:.1f}-fold from 28.25 to 28.75 C')
-
-# Any other threshold on the fall of f gives the same picture.
-print('\nthe half-arrest threshold: band intensity where f0 crosses it, and the growth after it')
-for threshold in (0.3, 0.4, 0.5, 0.6, 0.7):
-    cells = []
-    for run, (T, t, F, E) in series.items():
-        t_cross = crossing(F[:, Q0], t, threshold)
-        if t_cross is None:
-            continue
-        T_s, t_s, I_s = saxs[run]
-        I_cross = float(np.interp(t_cross, t_s, I_s))
-        cells.append(f'{T:.2f} C {I_cross:.1f} mm^-1, then {I_s[-1] / I_cross:.2f}x')
-    print(f'   f0 = {threshold:.1f}: ' + '; '.join(cells))
-
-# BAND is a choice.  The intensity over the full width of the five fitted Q bins
-# collapses at the T_s of Figure 3b as well.
-BAND_WIDE = (0.0031, 0.0081)          # A^-1
-wide = {}
-for run, (T, t_s, I_s) in saxs.items():
-    values = []
-    for fp in hold_files[run]:
-        q, I = abs_iq(fp)
-        values.append(float(np.mean(I[(q >= BAND_WIDE[0]) & (q < BAND_WIDE[1])])))
-    wide[run] = (T, t_s, np.array(values))
-scatter_wide = scatter_percent(fit_saxs(wide, TS)[2], N_SAXS)
-scatter_wide_flat = scatter_percent(fit_saxs(wide, 1e4)[2], N_SAXS)
-print(f'\nthe band: the mean intensity over {BAND_WIDE[0]}-{BAND_WIDE[1]} A^-1 at the T_s of Figure 3b: '
-      f'scatter {scatter_wide:.0f}% (rms), against {scatter_wide_flat:.0f}% without rescaling')
 
 
 # --- enthalpy barrier and bond number -----------------------------------------

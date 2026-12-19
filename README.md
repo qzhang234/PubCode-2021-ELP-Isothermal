@@ -18,7 +18,6 @@ make papers     # compile main.pdf and si.pdf into manuscript/build/
 make submission # standalone LaTeX sources with embedded references and figures, as one zip
 make all        # figures + papers
 make check      # report undefined citations / references / missing figures
-make robustness # recompute the robustness numbers of the Methods and Supplementary Note 3.4 (no figure)
 make clean      # remove LaTeX aux files, keep the PDFs
 ```
 
@@ -45,7 +44,6 @@ analysis/SAXPCS_8id/data_2021-3/               committed; everything below runs 
     --> contrast_2021-3.py            --> Supplementary Fig. 4
     --> temperature_series_2021-3.py  --> Fig. 2, Supplementary Figs. 5-9
     --> arrest_vs_temperature.py      --> Figs. 3 to 5, Supplementary Fig. 10
-    --> general_model_check.py        --> numbers on stdout
 abs_xsec.py constants                 --> calibration_figure.py   --> Supplementary Fig. 3
 analysis/Rad_Dam_Check/cluster_results/ --> g2_SAXPCS_Rad_Cali.py --> Supplementary Fig. 2
 manuscript/*.tex and the figures above --> make papers --> manuscript/build/*.pdf
@@ -129,7 +127,6 @@ Some numbers in the text come from scripts that print them rather than draw:
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2, in the Methods and in Supplementary Note 3 | `make figures` |
 | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curves, the half-arrest times, the enthalpy barrier and its comparison with published calorimetry (Supplementary Notes 5 to 7, Supplementary Table 1) | `make figures` |
-| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Methods and Supplementary Note 3.4); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast and its uncertainty (Supplementary Note 3.4) | `make figures` |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 2 | `make figures` |
 | `analysis/Rad_Dam_Check/Flux_Cal.py` | the raw flux for the recorded PIN-diode reading | by hand |
@@ -138,7 +135,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 
 ```
 .
-├── Makefile              the whole build: figures, the three PDFs, make check, make robustness
+├── Makefile              the whole build: figures, the three PDFs, make check
 ├── README.md             this file
 ├── analysis/
 │   ├── README.md         the reason for each analysis choice; how the committed data were produced
@@ -152,7 +149,6 @@ Some numbers in the text come from scripts that print them rather than draw:
 │   │   ├── temperature_series_2021-3.py  figure script: Fig. 2, Supplementary Figs. 5-9
 │   │   ├── arrest_vs_temperature.py      figure script: Figs. 3 to 5, Supplementary Fig. 10
 │   │   ├── calibration_figure.py         figure script: Supplementary Fig. 3
-│   │   ├── general_model_check.py        robustness numbers, no figure
 │   │   ├── contrast_2021-3.py            figure script: Supplementary Fig. 4, the speckle contrast
 │   │   ├── xpcs_fit.py       shared: Equation 2, the seeded fit, beta from the static standard,
 │   │   │                     the straight-line fit

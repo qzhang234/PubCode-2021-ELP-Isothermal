@@ -2,9 +2,9 @@
 the speckle contrast beta measured on the static standard, and the straight-line
 fit the other scripts share (fit_line).
 
-Every figure script and general_model_check.py fit g2 through the functions
-here, so all figures show one model applied one way.  Like every other fit in
-the repository, the fits use scipy.optimize.curve_fit with absolute_sigma=False.
+Every figure script fits g2 through the functions here, so all figures show
+one model applied one way.  Like every other fit in the repository, the fits
+use scipy.optimize.curve_fit with absolute_sigma=False.
 The choices behind the fit are described in analysis/README.md.
 """
 
@@ -173,8 +173,8 @@ def run_curve_fit(g2_model, x0, lo, hi, tau_all, g2_all, err_all, max_nfev):
 def fit_g2_global(tau, g2, g2_err, q_indices, beta, p1_fixed=None, p1_start=P_EXP_P0[0]):
     """Two-mode fit of several Q bins at once, with tau_fast free in every bin.
 
-    This is the general two-mode form; Equation 2 is fit_g2_diffusive().  The
-    exponents p_fast (p1) and p_slow (p2) are shared by the bins; p1_fixed
+    It only gives fit_g2_diffusive(), the fit of Equation 2, its starting
+    values.  The exponents p_fast (p1) and p_slow (p2) are shared by the bins; p1_fixed
     holds p_fast at a given value, and p1_start is where a free p_fast starts.
     beta is the speckle contrast.
     Minimises the error-weighted residuals (model - g2) / g2_err with curve_fit.
@@ -334,17 +334,7 @@ def fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, beta, p1_fixed=None, p1
     return out
 
 
-def fit_model(model, tau, g2, g2_err, q_indices, q_vals, beta, p1_fixed=None, p1_start=P_EXP_P0[0]):
-    """Equation 2 (model='diffusive') or the general two-mode form (model='general')."""
-    if model == 'diffusive':
-        return fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, beta,
-                                p1_fixed=p1_fixed, p1_start=p1_start)
-    if model == 'general':
-        return fit_g2_global(tau, g2, g2_err, q_indices, beta, p1_fixed=p1_fixed, p1_start=p1_start)
-    raise ValueError(f'unknown model {model!r}')
-
-
-def fit_seeded(tau, g2, g2_err, q_indices, q_vals, beta, model='diffusive'):
+def fit_seeded(tau, g2, g2_err, q_indices, q_vals, beta):
     """The fit behind every figure: p_fast free, started from a p_fast profile.
 
     With p_fast free the two-mode fit has local minima in which the fast term
@@ -356,14 +346,14 @@ def fit_seeded(tau, g2, g2_err, q_indices, q_vals, beta, model='diffusive'):
     chi_best = None
     p_best = None
     for p_fast in P_GRID:
-        r = fit_model(model, tau, g2, g2_err, q_indices, q_vals, beta, p1_fixed=p_fast)
+        r = fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, beta, p1_fixed=p_fast)
         if r is None:
             continue
         if best is None or r['red_chi2'] < chi_best:
             best, chi_best, p_best = r, r['red_chi2'], p_fast
     if best is None:
         return None
-    free = fit_model(model, tau, g2, g2_err, q_indices, q_vals, beta, p1_start=p_best)
+    free = fit_g2_diffusive(tau, g2, g2_err, q_indices, q_vals, beta, p1_start=p_best)
     if free is not None and free['red_chi2'] <= chi_best:
         return free
     return best

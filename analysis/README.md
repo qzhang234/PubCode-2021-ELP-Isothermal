@@ -36,7 +36,7 @@ with `scipy.optimize.curve_fit` and `absolute_sigma=False`: a quoted
 uncertainty is one standard deviation from the covariance matrix, multiplied by
 the reduced chi^2 of the fit. Straight lines with equal weights and no quoted
 uncertainty go through `fit_line()`: the PIN-diode calibration, the line
-through the three half-arrest times, the Q exponent of the released tau_fast, the Q exponent of the low-Q
+through the three half-arrest times, the Q exponent of the low-Q
 excess of the earlier 6 °C measurement of loading D8, and the check that an
 Arrhenius time is straight on the temperature axis of Fig. 5. The slope of the
 flux control (`Rad_Dam_Check/`) is fitted through the origin the same way. On
@@ -211,11 +211,8 @@ extrapolation, because the master curve is still rising at the largest t~
 measured, so I_inf and t_I
 are strongly correlated and nothing is concluded from them; the script prints
 their correlation from the covariance (0.97). Fig. 4a draws the master curve (gray line) over the range of the data
-only. The Q band is a choice, so the script repeats the fit, at the same T_s,
-for the mean intensity over 0.0031-0.0081 A^-1, the full width of the five
-fitted Q bins. A sample is half arrested when f at the lowest Q falls to 0.5,
-interpolated linearly between the two groups that bracket it. The script also
-prints the same reading for thresholds of 0.3 to 0.7.
+only. A sample is half arrested when f at the lowest Q falls to 0.5,
+interpolated linearly between the two groups that bracket it.
 
 **The time to half arrest against temperature, and arrest against structure**
 (`arrest_vs_temperature.py`). Fig. 5 plots the three
@@ -248,12 +245,6 @@ activation energy E_a, which is why the script names these variables `EA`.
 With the transition-state prefactor k_B T/h the barrier is RT smaller; the
 script prints that value too. In Fig. 5 the band for the transition enthalpy
 of one chain is purple, a hue none of the four temperatures uses.
-
-**Robustness** (`general_model_check.py`, `make robustness`). The collapse is
-repeated with f from five versions of the fit, listed in the script's
-docstring: Equation 2 as used; the general two-mode form with tau_fast free in
-every bin, seeded and unseeded; p_fast fixed at 0.5; and the lower contrast of
-the fitted bins.
 
 **Repeatable fits.** The Makefile runs every script with one BLAS thread and `MKL_CBWR=COMPATIBLE`.
 Some groups sit in flat minima of the two-mode fit, and without those settings
@@ -376,8 +367,7 @@ its input and output on its own directory and runs from any working directory.
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2, in the Methods and in Supplementary Note 3: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Note 7 and Supplementary Table 1; the bond number is printed only and is not quoted in the paper; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, and the f and intensity pairs of Fig. 4b | `make figures` |
-| `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Methods and Supplementary Note 3.4); about six minutes | `make robustness` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis and the half-arrest intensities; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Note 7 and Supplementary Table 1; the bond number is printed only and is not quoted in the paper; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast with its uncertainty, beta = 0.1413 +/- 0.0004, its change across the band from a straight line, and the lower value of the five fitted bins (with Supplementary Fig. 4) | `make figures` |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 2 | `make figures` |
 | `analysis/Rad_Dam_Check/Flux_Cal.py` | the raw flux for the recorded PIN-diode reading | by hand |
