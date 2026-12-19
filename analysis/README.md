@@ -249,19 +249,6 @@ With the transition-state prefactor k_B T/h the barrier is RT smaller; the
 script prints that value too. In Fig. 5 the band for the transition enthalpy
 of one chain is purple, a hue none of the four temperatures uses.
 
-**The ramp before t_w = 0** (`arrest_vs_temperature.py`; Methods of the paper).
-t_w counts from arrival at the target, but the 0.1 °C/min ramp from 20 °C comes
-first. `ramp_time(T, T_s)` integrates exp[(T_RTD - T)/T_s] over the RTD
-readings of `trace_2021-3.csv` up to t_w = 0 (trapezoid rule, one reading per
-acquisition): the time, counted at the target temperature, that the rescaled
-time would advance on the ramp if the same T_s held there. It does not depend
-on T0. With `ramp=True`, `fit_bin` adds that time to every t_w at each T_s it
-tries, so T_s and the added time are fitted together and no parameter is
-added; the uncertainties come from the scaled covariance as without the ramp.
-The script refits the lowest Q this way and prints the added time (160-161 s),
-T_s (0.269 +/- 0.008 K) and the enthalpy barrier (2.81 +/- 0.08 MJ/mol) with
-the ramp included.
-
 **Robustness** (`general_model_check.py`, `make robustness`). The collapse is
 repeated with f from five versions of the fit, listed in the script's
 docstring: Equation 2 as used; the general two-mode form with tau_fast free in
@@ -389,7 +376,7 @@ its input and output on its own directory and runs from any working directory.
 | Script | Prints | Run by |
 |---|---|---|
 | `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2, in the Methods and in Supplementary Note 3: fast fractions, D0, low-Q intensities of every group, background checks | `make figures` |
-| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Note 7 and Supplementary Table 1; the bond number is printed only and is not quoted in the paper; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, the time the ramp adds before t_w = 0 with T_s and the enthalpy barrier refitted to include it (Methods), and the f and intensity pairs of Fig. 4b | `make figures` |
+| `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curve, the collapse at each Q, the SAXS on the same rescaled time axis, the half-arrest intensities, and the checks on the half-arrest threshold and the Q band; then the enthalpy barrier dH = k_B T^2/T_s (the enthalpy of activation; k_B T smaller with the transition-state prefactor k_B T/h), D0, the fast relaxation time 1/(D0 Q^2) and the waiting time t_w compared at the same rescaled time across temperatures, the transition enthalpy of one (VPAVG)30 chain and the bond number N from published calorimetry (Supplementary Note 7 and Supplementary Table 1; the bond number is printed only and is not quoted in the paper; the range of transition enthalpy combines the values of Luan et al. 1991, Reguera et al. 2003 and Ribeiro et al. 2009 with the salt dependence of Luan et al. 1991 and the chain-length dependence of Girotti et al. 2004, Fig. 4), the bands of slope of Fig. 5 and the T_s of the three half-arrest times alone, and the f and intensity pairs of Fig. 4b | `make figures` |
 | `analysis/SAXPCS_8id/general_model_check.py` | how far T_s and f move under five versions of the g2 fit (Methods and Supplementary Note 3.4); about six minutes | `make robustness` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast with its uncertainty, beta = 0.1413 +/- 0.0004, its change across the band from a straight line, and the lower value of the five fitted bins (with Supplementary Fig. 4) | `make figures` |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 2 | `make figures` |

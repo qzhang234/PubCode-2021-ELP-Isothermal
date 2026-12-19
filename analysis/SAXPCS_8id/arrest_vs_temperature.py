@@ -19,7 +19,6 @@ import numpy as np
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
-from scipy.integrate import trapezoid
 from scipy.optimize import curve_fit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,11 +52,9 @@ saxs = {}                             # run -> (T, t_w, band intensity) of every
 base = {}                             # run -> band intensity of the first 20 acquisitions of the ramp, ~20 C
 hold_files = {}                       # run -> every group at the target
 D0S = {}                              # run -> D0 (A^2/s) of each fitted group, in the order of series
-RAMP = {}                             # T -> (s from t_w = 0, RTD reading - T) of every acquisition up to t_w = 0
 QVALS = None
 for run, T in RUNS.items():
     frame, t_acq, T_rtd, t0 = acquisitions(run)
-    RAMP[T] = (t_acq[t_acq <= 0], T_rtd[t_acq <= 0] - T)
     files = group_files(run)
     base[run] = band_intensity(files[0])
     t_fit = []
@@ -119,46 +116,27 @@ POOL_F = np.array(pool_f)
 POOL_E = np.array(pool_e)
 
 
-# --- the ramp before t_w = 0 ---------------------------------------------------
-def ramp_time(T, ts):
-    """Time (s, counted at the target temperature) that the rescaled time of scaling
-    temperature ts advances on the way to the target T (C), before t_w = 0:
-    exp[(T_RTD - T)/ts] integrated over the recorded RTD readings."""
-    t_ramp, below = RAMP[T]
-    return float(trapezoid(np.exp(below / ts), t_ramp))
-
-
 # --- one master curve per Q bin, T_s free or held fixed -----------------------
 def master(xs, A, lxc, n):
     """f of the master curve (Eq. 4 of the paper) at rescaled times xs (s)."""
     return A / (1.0 + (xs / np.exp(lxc)) ** n)
 
 
-def ramp_added(T, ts):
-    """Time (s) that the ramp adds to the waiting time of each point at temperature T (C)."""
-    added = np.zeros(len(T))
-    for T_run in RAMP:
-        added[T == T_run] = ramp_time(T_run, ts)
-    return added
-
-
-def fit_bin(qi, ts_fixed=None, ramp=False):
+def fit_bin(qi, ts_fixed=None):
     """Master-curve fit of bin qi with curve_fit, each f weighted by its uncertainty:
     (parameters, their one-standard-deviation uncertainties, chi^2, number of points).
     The parameters are (A, ln t~_c, n, T_s), or (A, ln t~_c, n) with T_s held at
-    ts_fixed.  With ramp, every waiting time also counts ramp_time at the T_s tried."""
+    ts_fixed."""
     m = POOL_Q == QVALS[qi]
     x = np.vstack([POOL_T[m], POOL_T_W[m]])   # the x data: T (C) and t_w (s) of each point
     f = POOL_F[m]
     e = POOL_E[m]
 
-    # curve_fit calls these with x and each trial set of parameters; they read
-    # ramp and ts_fixed from above
+    # curve_fit calls these with x and each trial set of parameters; the second
+    # one reads ts_fixed from above
     def model_ts_free(x, A, lxc, n, ts):
         T = x[0]
         t = x[1]
-        if ramp:
-            t = t + ramp_added(T, ts)
         return master(t * np.exp((T - T_REF) / ts), A, lxc, n)
 
     def model_ts_held(x, A, lxc, n):
@@ -537,25 +515,6 @@ slope_axis, intercept_axis = xpcs_fit.fit_line(T_AXIS, ln_arrhenius)
 bend = ln_arrhenius - (slope_axis * T_AXIS + intercept_axis)
 print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA / 1e6:.2f} MJ/mol is straight to within '
       f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
-
-# --- the ramp before t_w = 0 (Methods) ------------------------------------------
-# A check on the waiting-time origin.  If the temperature scaling of Figure 3b also
-# held on the 0.1 C/min ramp, the ramp adds ramp_time(T, T_s) to every waiting time.
-# T_s is refitted with that time included, and no parameter is added (analysis/README.md).
-params_ramp, perr_ramp, chi_ramp, n_ramp = fit_bin(Q0, ramp=True)
-TS_RAMP = params_ramp[3]
-TS_RAMP_UNC = perr_ramp[3]
-EA_RAMP = R_GAS * T_MEAN**2 / TS_RAMP
-EA_RAMP_UNC = EA_RAMP * TS_RAMP_UNC / TS_RAMP
-
-print('\nthe ramp before t_w = 0, if the temperature scaling of Figure 3b held on it too:')
-for T in sorted(RAMP):
-    print(f'   {T:.2f} C: the ramp adds {ramp_time(T, TS_RAMP):.0f} s to every t_w at T_s = {TS_RAMP:.3f} K')
-print(f'   lowest Q with the ramp included: T_s = {TS_RAMP:.3f} +/- {TS_RAMP_UNC:.3f} K (without: {TS:.3f} +/- '
-      f'{TS_UNC:.3f} K)')
-print(f'   enthalpy barrier = {EA_RAMP / 1e6:.2f} +/- {EA_RAMP_UNC / 1e6:.2f} MJ/mol (without: {EA / 1e6:.2f} +/- '
-      f'{EA_UNC / 1e6:.2f}), lower by {(EA - EA_RAMP) / EA_UNC:.1f} times the uncertainty; '
-      f'{EA_RAMP / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain (without: {EA / DH_CHAIN_HI:.1f}x)')
 
 # --- the low-Q intensity of each fitted group (Figure 4b) ---------------------
 # f and the intensity of a group are paired by the group midpoint.  No rescaling

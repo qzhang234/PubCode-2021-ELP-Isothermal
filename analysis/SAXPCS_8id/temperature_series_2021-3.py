@@ -33,10 +33,10 @@ from common.figure_style import (DOUBLE_COL, MS, MS_SPARSE, MEW, LW_THIN, LW_DAT
                                  label_panels, q_log_ticks, save_fig)
 import xpcs_fit                                                           # noqa: E402
 from nexus_read import read_start_time, read_g2, read_iq                  # noqa: E402
-from abs_xsec import abs_xsec_coef, coef_from_monitors                    # noqa: E402
+from abs_xsec import abs_xsec_coef                                        # noqa: E402
 from series_2021_3 import (DATA, BACKGROUND, BAND, BG_COEF, T_HUES, T_MARKERS,  # noqa: E402
                            Q_BG, I_BG, COEF_BG, abs_iq, acquisitions, band_intensity,
-                           group_files, group_midpoint, trace_rows)
+                           group_files, group_midpoint)
 from nexus_read import parse_name                                         # noqa: E402
 
 STANDARD = os.path.join(DATA, 'Average_B0005_12IDB_Standard_006C_att00_Rq0_00001_00100_results.hdf')
@@ -177,26 +177,10 @@ print(f'   the earlier 6 C measurement of D8 (H0402_D8_060C10p): flattest at {fl
       f'its excess over the later one falls as Q^{excess_exponent:.1f} over {FIT_BAND[0]}-{BAND[1]} A^-1')
 
 
-# --- per-acquisition trace: time, temperature, absolute band intensity -------
-def load_trace(run):
-    """Per acquisition: seconds from t_w = 0, RTD reading (C) and absolute,
-    background-subtracted band intensity (mm^-1)."""
-    frame, t, T, t0 = acquisitions(run)
-    rows = trace_rows(run)
-    I = np.zeros(len(rows))
-    for k in range(len(rows)):
-        coef = coef_from_monitors(float(rows[k]['incident']), float(rows[k]['transmitted']))
-        I[k] = coef * float(rows[k]['I_band'])
-    I = I - BG_COEF * COEF_BG * BAND_BG
-    return t, T, I
-
-
 # --- fit every group of every isothermal experiment --------------------------
-traces = {}
 series = {}                           # header -> one dict per fitted group
 hold_files = {}                       # header -> every group at the target, fitted or not
 for h, (run, sample, target) in RUNS.items():
-    traces[h] = load_trace(run)
     frame, t_acq, _, t0 = acquisitions(run)
     rows = []
     hold_files[h] = []
@@ -339,17 +323,6 @@ for h, (run, sample, target) in RUNS.items():
     for fp in hold_files[h]:
         cells.append(f'{group_midpoint(fp, frame, t_acq):.0f} s {band_intensity(fp) / base20:.0f}x')
     print('     ' + ', '.join(cells) + ' the ~20 C level')
-
-print('\nramp: band intensity relative to the 20-22 C level of each loading')
-for h, (run, sample, target) in RUNS.items():
-    t, T, I = traces[h]
-    base = np.median(I[T < 22.0])
-    cells = []
-    for x in (26.0, 27.0, 27.5, 27.75, 28.0):
-        if x < target:
-            near = (T >= x - 0.13) & (T < x + 0.13) & (t < 0)
-            cells.append(f'{x:.2f}C:{np.median(I[near]) / base:.1f}')
-    print(f'  {run}: 20-22 C {base:.4f} mm^-1; ' + '  '.join(cells))
 
 print('\n6 C references, absolute and background-subtracted (mm^-1):')
 for h in RUNS:
