@@ -1,0 +1,721 @@
+"""Figures 3 to 5 and SI Fig. S11: how arrest and assembly depend on temperature.
+
+Writes, next to this script,
+  Figure_Arrest_vs_Temperature.pdf        Fig. 3: f against t_w and against the rescaled time t~
+  Figure_Shared_Temperature_Scaling.pdf   Fig. 4: the low-Q intensity against t~, and f against it
+  Figure_Enthalpy_Barrier.pdf             Fig. 5: the time to half arrest against T, with bands of slope
+  Figure_Collapse_AllQ.pdf                SI Fig. S11: the collapse in the four higher Q bins
+and prints the numbers the text quotes with them.
+
+Reads data_2021-3/ only.  The analysis choices are explained in analysis/README.md.
+"""
+
+import os
+import sys
+
+import h5py
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.gridspec import GridSpec
+from matplotlib.lines import Line2D
+from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
+from scipy.optimize import curve_fit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..'))
+from common.figure_style import (SINGLE_COL, DOUBLE_COL, DOUBLE_COL_NARROW, MS, MS_SPARSE, MEW,  # noqa: E402
+                                 LW_THIN, LW_DATA, apply_style, add_minor_grid, hsv_colors,
+                                 key_rows, label_panels, q_label, save_fig)
+import xpcs_fit                                                           # noqa: E402
+from nexus_read import read_start_time, read_g2                           # noqa: E402
+from series_2021_3 import (DATA, BAND, T_HUES, T_MARKERS, acquisitions,  # noqa: E402
+                           band_intensity, group_files, group_midpoint)
+
+STANDARD = os.path.join(DATA, 'Average_B0005_12IDB_Standard_006C_att00_Rq0_00001_00100_results.hdf')
+
+QI = [0, 1, 2, 3, 4]                  # the five fitted Q bins, as in Figure 2
+Q0 = 0                                # the lowest: the largest length scale
+ERR_MAX = 0.016                       # noise limit, as in Figure 2
+CHI2_MAX = 10.0
+T_REF = 28.00                         # C, reference temperature T0, chosen arbitrarily
+
+RUNS = {'H0402_D8_280C10p': 28.00, 'H0407_D6_282C10p': 28.25,
+        'H0404_D7_285C10p': 28.50, 'H0413_D9_287C10p': 28.75}
+
+BETA = xpcs_fit.measure_beta(STANDARD, '2021-3 static standard')[0]   # its uncertainty is not used here
+
+
+# --- every group of every isothermal experiment: f in all five bins, and the SAXS
+series = {}                           # run -> (T, t_w, f[group, bin], f_err[group, bin]) of the fitted groups
+saxs = {}                             # run -> (T, t_w, band intensity) of every group at the target
+base = {}                             # run -> band intensity of the first 20 acquisitions of the ramp, ~20 C
+QVALS = None
+for run, T in RUNS.items():
+    frame, t_acq, T_rtd, t0 = acquisitions(run)
+    files = group_files(run)
+    base[run] = band_intensity(files[0])
+    t_fit = []
+    f_fit = []
+    e_fit = []
+    t_all = []
+    I_all = []
+    for fp in files:
+        with h5py.File(fp, 'r') as hf:
+            start = (read_start_time(hf) - t0).total_seconds()
+            tau, g2, g2e, q = read_g2(hf)
+        if start < 0:
+            continue                  # a group of the ramp
+        tw = group_midpoint(fp, frame, t_acq)
+        t_all.append(tw)
+        I_all.append(band_intensity(fp))
+        if np.median(g2e[(tau > 1e-4) & (tau < 1e-2), 0]) > ERR_MAX:
+            continue                  # too noisy to fit
+        r = xpcs_fit.fit_seeded(tau, g2, g2e, QI, q, BETA)
+        if r is None or r['red_chi2'] >= CHI2_MAX:
+            continue
+        t_fit.append(tw)
+        f_row = []
+        e_row = []
+        for i in QI:
+            f_row.append(r['per_q'][i]['f'])
+            e_row.append(r['per_q'][i]['f_err'])
+        f_fit.append(f_row)
+        e_fit.append(e_row)
+        QVALS = np.array([q[i] for i in QI])
+    series[run] = (T, np.array(t_fit), np.array(f_fit), np.array(e_fit))
+    saxs[run] = (T, np.array(t_all), np.array(I_all))
+    print(f'  {T:.2f} C: {len(t_fit)} groups, t_w {t_fit[0]:.0f}-{t_fit[-1]:.0f} s, '
+          f'f0 {f_fit[0][Q0]:.2f} -> {f_fit[-1][Q0]:.2f}')
+
+# every (group, bin) of every isothermal experiment in flat arrays
+pool_T = []
+pool_t = []
+pool_q = []
+pool_f = []
+pool_e = []
+for T, t, F, E in series.values():
+    for k in range(len(t)):
+        for qi in range(len(QI)):
+            pool_T.append(T)
+            pool_t.append(t[k])
+            pool_q.append(QVALS[qi])
+            pool_f.append(F[k, qi])
+            pool_e.append(E[k, qi])
+POOL_T = np.array(pool_T)
+POOL_T_W = np.array(pool_t)
+POOL_Q = np.array(pool_q)
+POOL_F = np.array(pool_f)
+POOL_E = np.array(pool_e)
+
+
+# --- one master curve per Q bin, T_s free or held fixed -----------------------
+def master(xs, A, lxc, n):
+    """f of the master curve (Eq. 4 of the paper) at rescaled times xs (s)."""
+    return A / (1.0 + (xs / np.exp(lxc)) ** n)
+
+
+def fit_bin(qi, ts_fixed=None):
+    """Master-curve fit of bin qi with curve_fit, each f weighted by its uncertainty:
+    (parameters, their one-standard-deviation uncertainties, chi^2, number of points).
+    The parameters are (A, ln t~_c, n, T_s), or (A, ln t~_c, n) with T_s held at
+    ts_fixed."""
+    m = POOL_Q == QVALS[qi]
+    x = np.vstack([POOL_T[m], POOL_T_W[m]])   # the x data: T (C) and t_w (s) of each point
+    f = POOL_F[m]
+    e = POOL_E[m]
+
+    # curve_fit calls these with x and each trial set of parameters; the second
+    # one reads ts_fixed from above
+    def model_ts_free(x, A, lxc, n, ts):
+        T = x[0]
+        t = x[1]
+        return master(t * np.exp((T - T_REF) / ts), A, lxc, n)
+
+    def model_ts_held(x, A, lxc, n):
+        return model_ts_free(x, A, lxc, n, ts_fixed)
+
+    if ts_fixed is None:
+        p0 = [0.93, np.log(2e4), 3.5, 0.25]
+        lo = [0.5, 0.0, 0.3, 0.05]
+        hi = [1.3, 25.0, np.inf, 3.0]
+        p, cov = curve_fit(model_ts_free, x, f, p0=p0, sigma=e, absolute_sigma=False,
+                           bounds=(lo, hi), max_nfev=40000)
+        f_fit = model_ts_free(x, p[0], p[1], p[2], p[3])
+    else:
+        p0 = [0.93, np.log(2e4), 3.5]
+        lo = [0.5, 0.0, 0.3]
+        hi = [1.3, 25.0, np.inf]
+        p, cov = curve_fit(model_ts_held, x, f, p0=p0, sigma=e, absolute_sigma=False,
+                           bounds=(lo, hi), max_nfev=40000)
+        f_fit = model_ts_held(x, p[0], p[1], p[2])
+    chi2 = float(np.sum(((f_fit - f) / e) ** 2))
+    return p, np.sqrt(np.diag(cov)), chi2, len(f)
+
+
+# Figure 3b: the lowest Q, every isothermal experiment.  absolute_sigma=False scales
+# the covariance by the reduced chi^2, because the points scatter about the master
+# curve by more than their uncertainties (analysis/README.md).
+params, perr, CHI_Q0, N_Q0 = fit_bin(Q0)
+AMP, LXC, NEXP, TS = params
+AMP_UNC, LXC_UNC, NEXP_UNC, TS_UNC = perr
+XC_UNC = np.exp(LXC) * LXC_UNC                   # s, carried from the uncertainty of ln t~_c
+CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[2]          # the same curve without rescaling
+
+# SI Fig. S11: each bin on its own, with T_s free as in Figure 3b
+PAR_BIN = []                          # (A, ln t~_c, n, T_s) of each bin
+TS_BIN = []
+TS_BIN_ERR = []
+GAIN = []
+for qi in range(len(QI)):
+    p, perr, chi, n = fit_bin(qi)
+    PAR_BIN.append(p)
+    TS_BIN.append(p[3])
+    TS_BIN_ERR.append(perr[3])
+    GAIN.append(np.sqrt(fit_bin(qi, ts_fixed=1e4)[2] / chi))
+TS_BIN = np.array(TS_BIN)
+TS_BIN_ERR = np.array(TS_BIN_ERR)
+
+print(f'\ncollapse at the lowest Q ({QVALS[Q0]:.5f} A^-1, {2 * np.pi / QVALS[Q0] / 10:.0f} nm), '
+      f'all {len(RUNS)} holds ({N_Q0} groups):')
+print(f'   T_s = {TS:.3f} +/- {TS_UNC:.3f} K,  t~_c = {np.exp(LXC):.0f} +/- {XC_UNC:.0f} s, '
+      f'n = {NEXP:.2f} +/- {NEXP_UNC:.2f}, A = {AMP:.3f} +/- {AMP_UNC:.3f} '
+      f'(curve_fit, one s.d., covariance scaled by the reduced chi^2 {CHI_Q0 / (N_Q0 - 4):.0f})')
+residual_scaled = np.sqrt(CHI_Q0 / (N_Q0 - 4))
+residual_flat = np.sqrt(CHI_FLAT / (N_Q0 - 3))
+print(f'   residual {residual_scaled:.1f} fit uncertainties, against '
+      f'{residual_flat:.1f} without rescaling '
+      f'({residual_flat / residual_scaled:.1f}x better)')
+print(f'   rate ratio over 0.25 K: {np.exp(0.25 / TS):.1f}x; over 0.5 K: {np.exp(0.5 / TS):.1f}x')
+print('\nT_s collapsing each Q bin on its own:')
+for k in range(len(QI)):
+    q = QVALS[k]
+    print(f'   Q = {q:.5f} A^-1 ({2 * np.pi / q / 10:4.0f} nm): T_s = {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f} K, '
+          f'residual {GAIN[k]:.1f}x better than unrescaled')
+print(f'   per-bin T_s range {TS_BIN.min():.2f}-{TS_BIN.max():.2f} K')
+
+print('\nfirst group of each hold at the lowest Q, data - master curve:')
+for run, (T, t, F, E) in series.items():
+    f_curve = AMP / (1 + (t[0] * np.exp((T - T_REF) / TS) / np.exp(LXC)) ** NEXP)
+    print(f'   {T:.2f} C at t_w {t[0]:.0f} s: f {F[0, Q0]:.2f}, curve {f_curve:.2f} ({F[0, Q0] - f_curve:+.2f})')
+T_2800, t_2800, F_2800, E_2800 = series['H0402_D8_280C10p']
+t_half_2800 = np.exp(LXC) * (AMP / 0.5 - 1) ** (1 / NEXP)      # t_w at which the curve reaches f = 0.5
+print(f'28.00 C reaches f = 0.5 on this curve at t_w = {t_half_2800:.0f} s; '
+      f'its hold ran to {t_2800[-1]:.0f} s with f still {F_2800[-1, Q0]:.2f}')
+
+
+# --- the SAXS of the same groups, on the rescaled time axis of Figure 3b -------
+# T_s is never fitted to the SAXS: it is held at a value from the collapse of f.
+def saxs_log_points(ts, curves):
+    """log t~ and log I of every group in curves, t~ = t_w exp[(T - T0)/ts]."""
+    lx_parts = []
+    ly_parts = []
+    for T, t, I in curves.values():
+        lx_parts.append(np.log(t * np.exp((T - T_REF) / ts)))
+        ly_parts.append(np.log(I))
+    return np.concatenate(lx_parts), np.concatenate(ly_parts)
+
+
+def saxs_master(lx, ln_i_inf, ln_t_i, m):
+    """ln I of the master curve of the SAXS at ln t~ = lx: I = I_inf / [1 + (t_I/t~)^m],
+    the form of the master curve of f, rising."""
+    return ln_i_inf - np.log(1.0 + np.exp(-m * (lx - ln_t_i)))
+
+
+def fit_saxs(curves, ts):
+    """Master-curve fit of the SAXS with curve_fit, the scaling temperature held at ts:
+    (parameters (ln I_inf, ln t_I, m), their covariance, sum of squared residuals in
+    ln I).  Unweighted, over every group in curves, so the covariance is scaled by
+    the scatter of ln I about the curve."""
+    lx, ly = saxs_log_points(ts, curves)
+    I_top = float(np.max(np.exp(ly)))
+    p0 = [np.log(1.2 * I_top), np.log(1e4), 1.0]
+    lo = [np.log(0.1 * I_top), 0.0, 0.2]
+    hi = [np.log(100 * I_top), 25.0, 6.0]
+    p, cov = curve_fit(saxs_master, lx, ly, p0=p0, bounds=(lo, hi), max_nfev=40000)
+    rss = float(np.sum((saxs_master(lx, p[0], p[1], p[2]) - ly) ** 2))
+    return p, cov, rss
+
+
+def scatter_percent(rss, n_points):
+    """Root-mean-square scatter (%) of the SAXS about its master curve, from the sum of
+    squared residuals rss in ln I over n_points groups and the three fitting parameters."""
+    return 100 * (np.exp(np.sqrt(rss / (n_points - 3))) - 1)
+
+
+# Figure 4a: the master curve of the SAXS at the T_s of Figure 3b
+SAXS_PAR, SAXS_COV, SAXS_RSS = fit_saxs(saxs, TS)
+SAXS_ERR = np.sqrt(np.diag(SAXS_COV))
+I_INF = float(np.exp(SAXS_PAR[0]))                       # mm^-1, the plateau of the master curve
+I_INF_UNC = I_INF * SAXS_ERR[0]                          # mm^-1, carried from the uncertainty of ln I_inf
+T_I = float(np.exp(SAXS_PAR[1]))                         # s
+T_I_UNC = T_I * SAXS_ERR[1]                              # s, carried from the uncertainty of ln t_I
+M_UNC = SAXS_ERR[2]
+PLATEAU_CORR = SAXS_COV[0, 1] / np.sqrt(SAXS_COV[0, 0] * SAXS_COV[1, 1])
+SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
+N_SAXS = len(SAXS_LY)
+SAXS_SCATTER = scatter_percent(SAXS_RSS, N_SAXS)         # %, about the master curve of Figure 4a
+SAXS_RSS_FLAT = fit_saxs(saxs, 1e4)[2]                   # the same curve without rescaling
+SAXS_SCATTER_FLAT = scatter_percent(SAXS_RSS_FLAT, N_SAXS)   # %
+print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all {len(SAXS_LY)} hold groups on t_w exp[(T-T0)/T_s] '
+      f'at the T_s of Figure 3b, {TS:.3f} K (Figure 4a):')
+print(f'   master curve I_inf/[1 + (t_I/t~)^m]: I_inf = {I_INF:.1f} +/- {I_INF_UNC:.1f} mm^-1, '
+      f't_I = {T_I:.0f} +/- {T_I_UNC:.0f} s, m = {SAXS_PAR[2]:.2f} +/- {M_UNC:.2f} '
+      f'(curve_fit, one s.d., covariance scaled by the scatter, T_s held)')
+print(f'   correlation of I_inf with t_I from the covariance {PLATEAU_CORR:.2f}')
+print(f'   the data scatter about it by {SAXS_SCATTER:.0f}% (rms), against {SAXS_SCATTER_FLAT:.0f}% when the '
+      f'same curve is fitted against t_w without rescaling')
+
+# Figure 4b: the master curves of f and of the SAXS, paired at the same t~, give f against
+# the low-Q intensity with no further parameter.  Where that line passes f = 0.5:
+T_HALF_CURVES = np.exp(LXC) * (AMP / 0.5 - 1) ** (1 / NEXP)
+I_HALF_CURVES = float(np.exp(saxs_master(np.log(T_HALF_CURVES), SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])))
+print(f'   the two master curves paired at the same t~ pass f = 0.5 at {I_HALF_CURVES:.1f} mm^-1')
+# That line exists only below the plateau I_inf of the SAXS master curve.  Groups above it:
+for run, (T, t, I) in saxs.items():
+    for k in range(len(t)):
+        if I[k] > I_INF:
+            lx_one = np.log(t[k] * np.exp((T - T_REF) / TS))
+            print(f'   {T:.2f} C at t_w {t[k]:.0f} s: {I[k]:.1f} mm^-1 is above I_inf = {I_INF:.1f} mm^-1 '
+                  f'and {I[k] / np.exp(saxs_master(lx_one, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])):.2f}x the master curve at its t~')
+
+
+# Half arrest: f at the lowest Q falls to 0.5.
+HALF = {}
+for run, (T, t, F, E) in series.items():
+    f0 = F[:, Q0]
+    T_s, t_s, I_s = saxs[run]
+    if not np.any(f0 < 0.5):
+        print(f'   {T:.2f} C: f0 never reaches 0.5; band {I_s[-1]:.1f} mm^-1 at the end (f0 {f0[-1]:.2f}), '
+              f'{I_s[-1] / base[run]:.0f}x its ~20 C level of {base[run]:.3f}')
+        continue
+    j = np.nonzero(f0 < 0.5)[0][0]
+    t_half = np.interp(0.5, [f0[j], f0[j - 1]], [t[j], t[j - 1]])
+    I_half = float(np.interp(t_half, t_s, I_s))
+    HALF[T] = (t_half, I_half)
+    print(f'   {T:.2f} C: half arrested at t_w {t_half:.0f} s, band {I_half:.1f} mm^-1 = {I_half / base[run]:.0f}x its '
+          f'~20 C level; then {I_s[-1] / I_half:.1f}x more by the end, while f0 falls 0.50 -> {f0[-1]:.2f}')
+print(f'   time to f0 = 0.5 shortens {HALF[28.25][0] / HALF[28.75][0]:.1f}-fold from 28.25 to 28.75 C')
+
+
+# --- enthalpy barrier and bond number -----------------------------------------
+# dH = R T^2 / T_s (analysis/README.md).  An Arrhenius analysis reports the same number as the
+# activation energy E_a, which is why the variables below are named EA.
+R_GAS = 8.314462618                    # J mol^-1 K^-1
+T_MEAN = 273.15 + np.mean(list(RUNS.values()))   # K, mean of the four temperatures
+EA = R_GAS * T_MEAN**2 / TS            # J mol^-1
+EA_UNC = EA * TS_UNC / TS
+print(f'\nenthalpy barrier at T = {T_MEAN:.1f} K: dH = R T^2/T_s = {EA / (R_GAS * T_MEAN):.0f} '
+      f'+/- {EA_UNC / (R_GAS * T_MEAN):.0f} k_B T = {EA / 1e6:.2f} +/- {EA_UNC / 1e6:.2f} MJ/mol')
+
+# With the transition-state prefactor nu = k_B T/h (Eyring) the slope is
+# (dH + RT)/(R T^2), so the enthalpy barrier is RT smaller.
+DH_ACT = EA - R_GAS * T_MEAN
+print(f'   with the prefactor k_B T/h: dH = R T^2/T_s - RT = {DH_ACT / 1e6:.2f} MJ/mol')
+
+# The transition enthalpy of one (VPAVG)30 chain, bounded by published calorimetry,
+# and the bond number N = dH / (transition enthalpy of one (VPAVG) pentapeptide).
+M_REPEAT = 99.131 + 97.115 + 71.078 + 99.131 + 57.051   # g/mol, one (VPAVG) pentapeptide
+CAL = 4.184                                            # J per cal
+N_REP = 30                                             # (VPAVG) pentapeptides in one (VPAVG)30 chain
+# Transition enthalpy of poly(VPAVG) in water, on heating: J/g, and the
+# number of (VPAVG) pentapeptides per poly(VPAVG) chain.
+DH_LUAN = 6.52 * CAL        # J/g, Luan 1991: synthetic, above 50 kDa, 10 mg/mL
+DH_REGUERA = 34.0           # J/g, Reguera 2003: synthetic, M_n = 74.8 kDa, 125 mg/mL
+DH_RIBEIRO = 34.0           # J/g, Ribeiro 2009: recombinant (VPAVG)62, 50 mg/mL
+DH_LONG = [('Luan 1991, synthetic, >50 kDa', DH_LUAN, 118),
+           ('Reguera 2003, synthetic, 74.8 kDa', DH_REGUERA, 177),
+           ('Ribeiro 2009, recombinant (VPAVG)62', DH_RIBEIRO, 62)]
+# Salt raises the transition enthalpy of poly(VPAVG): 6.52, 7.10, 8.32 and
+# 9.02 cal/g in 0, 0.5, 1.0 and 1.5 M NaCl, a slope of 1.80 cal/g per mol/L
+# (Luan 1991, Table I).  The buffer used here holds 0.25 M NaCl.
+LUAN_NACL = [0.0, 0.5, 1.0, 1.5]                       # mol/L
+LUAN_DH_CAL = [6.52, 7.10, 8.32, 9.02]                 # cal/g
+NACL = 0.25                                            # mol/L
+SALT_FACTOR = 1 + (1.80 / 6.52) * NACL
+# A shorter chain lowers the transition enthalpy.  Transition enthalpy of a
+# related ELP, [(VPGVG)2 VPGEG (VPGVG)2]n at pH 2.5, against chain length
+# (Girotti 2004, Fig. 4, read off the plot): pentapeptides per chain, and J/g.
+# One pentapeptide of this ELP has the mean mass of four (VPGVG) and one (VPGEG).
+GIROTTI_N = np.array([25, 45, 75, 150, 225])
+GIROTTI_DH = np.array([4.49, 7.82, 8.24, 8.87, 9.03])
+LENGTH_FACTOR = GIROTTI_DH / GIROTTI_DH[-1]            # heat per gram relative to the longest chain
+M_VPGVG = 99.131 + 97.115 + 57.051 + 99.131 + 57.051    # g/mol
+M_VPGEG = 99.131 + 97.115 + 57.051 + 129.114 + 57.051   # g/mol
+M_REPEAT_GIROTTI = (4 * M_VPGVG + M_VPGEG) / 5          # g/mol
+# The range of transition enthalpy drawn in Figure 5.  Smallest: the smallest
+# value in water with the reduction found for the chain of 25 pentapeptides.
+# Largest: the largest value in water (Reguera 2003 and Ribeiro 2009 agree) with
+# the rise from 0.25 M NaCl and no reduction for chain length.
+DH_G_LO = DH_LUAN * LENGTH_FACTOR[0]                   # J/g
+DH_G_HI = DH_RIBEIRO * SALT_FACTOR                     # J/g
+DH_CHAIN_LO = DH_G_LO * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chains
+DH_CHAIN_HI = DH_G_HI * M_REPEAT * N_REP               # J/mol of (VPAVG)30 chains
+# Heat of desolvation alone over the transition enthalpy, from temperature-
+# modulated calorimetry of (GVGVP)251 (Reguera 2007).  It is not assumed for
+# poly(VPAVG); it is printed beside the ratio that one chain would need.
+DESOLVATION = 4.8 / 3.7
+print('\nSupplementary Table 1: published transition enthalpies, per gram and per pentapeptide')
+for nacl, dh_cal in zip(LUAN_NACL, LUAN_DH_CAL):
+    print(f'   Luan 1991, poly(VPAVG), {nacl:.1f} M NaCl: {dh_cal:.2f} cal/g = {dh_cal * CAL:.1f} J/g = '
+          f'{dh_cal * CAL * M_REPEAT / 1e3:.1f} kJ/mol per (VPAVG) pentapeptide')
+for source, dh_g in (('Reguera 2003, poly(VPAVG), 74.8 kDa', DH_REGUERA), ('Ribeiro 2009, (VPAVG)62', DH_RIBEIRO)):
+    print(f'   {source}, water: {dh_g:.0f} J/g = {dh_g * M_REPEAT / 1e3:.1f} kJ/mol per (VPAVG) pentapeptide')
+print(f'   Reguera 2003: 74777 g/mol / {M_REPEAT:.2f} g/mol = {74777 / M_REPEAT:.0f} (VPAVG) pentapeptides; '
+      f'Luan 1991: 50000 g/mol / {M_REPEAT:.2f} g/mol = {50000 / M_REPEAT:.0f}')
+for n, dh_g in zip(GIROTTI_N, GIROTTI_DH):
+    print(f'   Girotti 2004, {n} pentapeptides ({M_REPEAT_GIROTTI:.1f} g/mol each): {dh_g:.1f} J/g = '
+          f'{dh_g * M_REPEAT_GIROTTI / 1e3:.1f} kJ/mol per pentapeptide')
+print(f'   longest chain of Girotti 2004 over poly(VPAVG) in water: '
+      f'{GIROTTI_DH[-1] * M_REPEAT_GIROTTI / (DH_RIBEIRO * M_REPEAT):.2f} to '
+      f'{GIROTTI_DH[-1] * M_REPEAT_GIROTTI / (DH_LUAN * M_REPEAT):.2f}')
+print(f'\ntransition enthalpy of one (VPAVG)30 chain ({M_REPEAT:.2f} g/mol per (VPAVG) pentapeptide, {N_REP} per chain):')
+print(f'   salt: {NACL} M NaCl raises the transition enthalpy {SALT_FACTOR:.3f}-fold (Luan 1991)')
+length_text = []
+for n, factor in zip(GIROTTI_N, LENGTH_FACTOR):
+    length_text.append(f'{n} pentapeptides {factor:.2f}')
+print('   chain length (Girotti 2004), heat per gram relative to 225 pentapeptides: ' + ', '.join(length_text))
+for label, dh_g in (('smallest', DH_G_LO), ('largest', DH_G_HI)):
+    dh_repeat = dh_g * M_REPEAT            # J/mol per (VPAVG) pentapeptide
+    dh_chain = dh_repeat * N_REP           # J/mol per (VPAVG)30 chain
+    print(f'   {label}: {dh_g:.1f} J/g = {dh_repeat / 1e3:.2f} kJ/mol per (VPAVG) pentapeptide = '
+          f'{dh_chain / 1e3:.0f} kJ/mol per (VPAVG)30 chain; the enthalpy barrier is {EA / dh_chain:.1f}x that transition enthalpy; '
+          f'N = {EA / dh_repeat:.0f} (VPAVG) pentapeptides')
+print(f'   for the desolvation of one chain to supply the barrier, the heat of desolvation would have to be '
+      f'{EA / DH_CHAIN_HI:.1f}x the largest transition enthalpy of one chain; '
+      f'in (GVGVP)251 it is {DESOLVATION:.2f}x the transition enthalpy')
+print(f'\nbond number N = enthalpy barrier / transition enthalpy per (VPAVG) pentapeptide, (VPAVG)30 chains = N / {N_REP}; each value in water '
+      f'also scaled to {N_REP} pentapeptides by linear interpolation of the chain-length data:')
+for source, dh_g, n_chain in DH_LONG:
+    scale = np.interp(N_REP, GIROTTI_N, GIROTTI_DH) / np.interp(n_chain, GIROTTI_N, GIROTTI_DH)
+    dh_long = dh_g * M_REPEAT              # J/mol per (VPAVG) pentapeptide, long poly(VPAVG) chain
+    dh_30 = dh_long * scale                # J/mol per (VPAVG) pentapeptide, scaled to a (VPAVG)30 chain
+    print(f'   {source} ({n_chain:.0f} (VPAVG) pentapeptides): {dh_g:.1f} J/g = {dh_long / 1e3:.2f} kJ/mol '
+          f'({dh_long / (R_GAS * T_MEAN):.2f} k_B T) -> N {EA / dh_long:.0f}, {EA / dh_long / N_REP:.1f} (VPAVG)30 chains; '
+          f'scaled to {N_REP} (VPAVG) pentapeptides (x{scale:.3f}): {dh_g * scale:.1f} J/g = {dh_30 / 1e3:.2f} kJ/mol -> '
+          f'N {EA / dh_30:.0f}, {EA / dh_30 / N_REP:.1f} (VPAVG)30 chains')
+print(f'   Luan 1991: 0.5 M NaCl raises the enthalpy {3.01 / 2.76:.3f}-fold (2.76 -> 3.01 kcal/mol)')
+
+
+# --- the time to half arrest against temperature (Figure 5) -------------------
+# Two bands of slope through one common point, so that only slopes are compared:
+# the enthalpy barrier (the T_s of the five Q bins) and the transition enthalpy
+# of one chain, converted with T_s = R T^2 / dH (analysis/README.md).
+HALF_T = np.array(sorted(HALF))                                  # C
+HALF_TIME = np.array([HALF[T][0] for T in HALF_T])               # s
+T_COMMON = float(np.mean(HALF_T))
+TIME_COMMON = float(np.exp(np.mean(np.log(HALF_TIME))))
+TS_BAND_LO = float(np.min(TS_BIN - TS_BIN_ERR))
+TS_BAND_HI = float(np.max(TS_BIN + TS_BIN_ERR))
+TS_HEAT_LO = R_GAS * T_MEAN**2 / DH_CHAIN_HI
+TS_HEAT_HI = R_GAS * T_MEAN**2 / DH_CHAIN_LO
+
+
+def half_arrest_line(T_c, ts, time_common):
+    """Time to half arrest at T_c (C) for a scaling temperature ts, on the line
+    through the common point (T_COMMON, time_common)."""
+    return time_common * np.exp(-(T_c - T_COMMON) / ts)
+
+
+print(f'\nFigure 5: the three half-arrest times, both bands through ({T_COMMON:.2f} C, {TIME_COMMON:.0f} s)')
+print(f'   the five Q bins with their s.d.: T_s {TS_BAND_LO:.3f}-{TS_BAND_HI:.3f} K = enthalpy barrier '
+      f'{R_GAS * T_MEAN**2 / TS_BAND_HI / 1e6:.2f}-{R_GAS * T_MEAN**2 / TS_BAND_LO / 1e6:.2f} MJ/mol')
+print(f'   transition enthalpy of one chain {DH_CHAIN_LO / 1e3:.0f}-{DH_CHAIN_HI / 1e3:.0f} kJ/mol = '
+      f'T_s {TS_HEAT_LO:.2f}-{TS_HEAT_HI:.2f} K; '
+      f'over 0.5 K it would change the time {np.exp(0.5 / TS_HEAT_HI):.2f}-{np.exp(0.5 / TS_HEAT_LO):.2f}x, '
+      f'against the measured {HALF_TIME[0] / HALF_TIME[-1]:.1f}x')
+print(f'   the three times on a logarithmic axis: the middle point lies '
+      f'{100 * (HALF_TIME[1] / np.sqrt(HALF_TIME[0] * HALF_TIME[2]) - 1):+.1f}% off the line through the outer two')
+T_AXIS = 273.15 + np.linspace(28.1, 28.9, 161)                  # K, the axis of Figure 5
+ln_arrhenius = EA / (R_GAS * T_AXIS)                             # ln of a time that varies as exp(dH/RT), up to a constant
+slope_axis, intercept_axis = xpcs_fit.fit_line(T_AXIS, ln_arrhenius)
+bend = ln_arrhenius - (slope_axis * T_AXIS + intercept_axis)
+print(f'   on the linear T axis a time that varies as exp(dH/RT) with dH = {EA / 1e6:.2f} MJ/mol is straight to within '
+      f'{100 * np.max(np.abs(bend)):.2f}% (largest departure of ln t from a fitted line)')
+
+# --- the low-Q intensity of each fitted group (Figure 4b) ---------------------
+# f and the intensity of a group are paired by the group midpoint.  No rescaling
+# enters: if f = F(t~) and I = G(t~) with one t~, then f against I is one curve at
+# every temperature, and the curves would fan out by temperature otherwise.
+I_OF_FIT = {}
+for run, (T, t_fit, F, E) in series.items():
+    T_s, t_all, I_all = saxs[run]
+    matched = []
+    for tw in t_fit:
+        hits = np.nonzero(t_all == tw)[0]
+        if len(hits) != 1:
+            raise ValueError(f'{run}: the fitted group at t_w {tw:.0f} s matches {len(hits)} SAXS groups')
+        matched.append(I_all[hits[0]])
+    I_OF_FIT[run] = np.array(matched)
+print('\nFigure 4b: f at the lowest Q against the low-Q intensity of the same group')
+for run, (T, t, F, E) in series.items():
+    print(f'   {T:.2f} C: first group f {F[0, Q0]:.2f} at {I_OF_FIT[run][0]:.1f} mm^-1, '
+          f'last f {F[-1, Q0]:.2f} at {I_OF_FIT[run][-1]:.1f} mm^-1')
+I_START = saxs['H0402_D8_280C10p'][2][0]
+I_HALF_ALL = [HALF[T][1] for T in HALF_T]
+print(f'   the first group at 28.00 C has {I_START:.2f} mm^-1; half arrest comes at {min(I_HALF_ALL):.1f}-'
+      f'{max(I_HALF_ALL):.1f} mm^-1, {min(I_HALF_ALL) / I_START:.0f}-{max(I_HALF_ALL) / I_START:.0f}x that')
+
+
+# --- figures ------------------------------------------------------------------
+apply_style()
+COLORS = {}
+MARK = {}
+colors = hsv_colors(T_HUES)
+run_names = list(RUNS)
+for k in range(len(run_names)):
+    COLORS[run_names[k]] = colors[k]
+    MARK[run_names[k]] = T_MARKERS[k]
+YLIM_F = (-0.08, 1.15)
+T_TITLE = r'$T$ (°C)'
+STAR_MS = MS_SPARSE + 3.5
+STAR_MEW = 0.8                         # pt, heavier than other marker edges, so a hollow star reads
+
+
+def raw_panel(ax, qi, marker=None, ms=MS):
+    """f against t_w in bin qi, one line per temperature: circles, or the shape
+    marker[run] gives each run."""
+    for run, (T, t, F, E) in series.items():
+        if marker is None:
+            fmt = 'o'
+        else:
+            fmt = marker[run]
+        ax.errorbar(t, F[:, qi], yerr=E[:, qi], fmt=fmt, color=COLORS[run], ms=ms,
+                    mfc='none', mew=MEW, lw=LW_THIN, ls='-', elinewidth=LW_THIN,
+                    capsize=1.0, capthick=LW_THIN, zorder=3)
+    ax.set_ylim(YLIM_F)
+    ax.set_xlim(-400, 8900)
+    ax.set_xticks([0, 2000, 4000, 6000, 8000])
+    ax.set_xlabel(r'$t_w$ (s)')
+    ax.set_ylabel(r'Fast Fraction, $f$')
+    add_minor_grid(ax)
+
+
+def temperature_handles(marker=None, ms=MS):
+    handles = []
+    for run, T in RUNS.items():
+        if marker is None:
+            mk = 'o'
+        else:
+            mk = marker[run]
+        handles.append(Line2D([], [], color=COLORS[run], marker=mk, ls='none', ms=ms,
+                              mfc='none', mew=MEW, label=f'{T:.2f}'))
+    return handles
+
+
+def run_of(T):
+    """The isothermal experiment held at T (C)."""
+    for run, T_run in RUNS.items():
+        if T_run == T:
+            return run
+    raise ValueError(f'no isothermal experiment at {T} C')
+
+
+def half_star(ax, x, y, run):
+    """A hollow star in the colour of run at a half-arrest point.  Hollow, so
+    that stars which overlap stay visible."""
+    ax.plot(x, y, '*', color=COLORS[run], mfc='none', mew=STAR_MEW, ms=STAR_MS, zorder=5)
+
+
+STAR_HANDLE = Line2D([], [], ls='none', marker='*', color='k', mfc='none', mew=STAR_MEW, ms=STAR_MS,
+                     label='half arrested')
+
+
+# ---- Figure 3 ------------------------------------------------------------------
+# Drawn like Figure 4, at the narrow double-column width, so that both panels
+# come out square.
+fig = plt.figure(figsize=(DOUBLE_COL_NARROW, 3.0))
+gs = GridSpec(1, 2, figure=fig, left=0.5 / DOUBLE_COL_NARROW, right=1 - 0.1 / DOUBLE_COL_NARROW,
+              top=0.91, bottom=0.295, wspace=0.35)
+ax1 = fig.add_subplot(gs[0, 0])
+ax2 = fig.add_subplot(gs[0, 1])
+
+# (a) the arrest as measured, with the half-arrest level and points
+raw_panel(ax1, Q0, MARK, MS_SPARSE)
+ax1.axhline(0.5, color='0.35', lw=LW_THIN, ls='--', zorder=1)
+for T in HALF_T:
+    half_star(ax1, HALF[T][0], 0.5, run_of(T))
+
+# (b) the largest length scale of every isothermal experiment on one rescaled time axis
+for run, (T, t, F, E) in series.items():
+    ax2.errorbar(t * np.exp((T - T_REF) / TS), F[:, Q0], yerr=E[:, Q0], fmt=MARK[run],
+                 color=COLORS[run], ms=MS_SPARSE, mfc='none', mew=MEW, ls='none',
+                 elinewidth=LW_THIN, capsize=1.0, capthick=LW_THIN, zorder=3)
+xx = np.logspace(3.0, np.log10(8e4), 300)
+ax2.plot(xx, master(xx, AMP, LXC, NEXP), color='0.35', lw=LW_DATA, zorder=2)
+ax2.set_xscale('log')
+ax2.set_xlim(1e3, 8e4)
+ax2.set_ylim(YLIM_F)
+ax2.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
+ax2.set_ylabel(r'Fast Fraction, $f$')
+ax2.text(0.04, 0.05, f'$T_s$ = {TS:.3f} $\\pm$ {TS_UNC:.3f} K', transform=ax2.transAxes,
+         ha='left', va='bottom')
+add_minor_grid(ax2)
+
+label_panels([ax1, ax2])
+key_rows(fig, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])], y=0.005)
+save_fig(fig, os.path.join(HERE, 'Figure_Arrest_vs_Temperature.pdf'))
+
+# ---- Figure 4 ------------------------------------------------------------------
+# Drawn at the narrow double-column width, so that both panels come out square:
+# 0.5 in at the left, 0.65 in between and 0.1 in at the right leave axes of
+# 1.87 by 1.85 in.
+fig4 = plt.figure(figsize=(DOUBLE_COL_NARROW, 3.0))
+gs4 = GridSpec(1, 2, figure=fig4, left=0.5 / DOUBLE_COL_NARROW, right=1 - 0.1 / DOUBLE_COL_NARROW,
+               top=0.91, bottom=0.295, wspace=0.35)
+bx1 = fig4.add_subplot(gs4[0, 0])
+bx2 = fig4.add_subplot(gs4[0, 1])
+
+# (a) the SAXS of every group at the target, on the rescaled time of Figure 3b
+for run, (T, t, I) in saxs.items():
+    bx1.plot(t * np.exp((T - T_REF) / TS), I, MARK[run], color=COLORS[run], ms=MS_SPARSE, mfc='none',
+             mew=MEW, zorder=3)
+    if T in HALF:
+        t_half, I_half = HALF[T]
+        half_star(bx1, t_half * np.exp((T - T_REF) / TS), I_half, run)
+lx_curve = np.linspace(SAXS_LX.min(), SAXS_LX.max(), 300)      # the master curve, drawn only where there are data
+bx1.plot(np.exp(lx_curve), np.exp(saxs_master(lx_curve, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])), color='0.35', lw=LW_DATA, zorder=2)
+bx1.set_xscale('log')
+bx1.set_yscale('log')
+bx1.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
+bx1.set_ylabel(r'Low-$Q$ Intensity, $\bar{I}_{\mathrm{low}Q}$ (mm$^{-1}$)')
+add_minor_grid(bx1)
+
+# (b) f of each fitted group against the low-Q intensity of the same group: no rescaling.
+# The gray line is not fitted to this panel: it pairs the master curve of f (Figure 3b)
+# with the master curve of the SAXS (panel a) at the same t~, over a t~ range wide enough
+# that it runs across the panel and down to f = 0, where the intensity reaches I_inf.
+bx2.axhline(0.5, color='0.35', lw=LW_THIN, ls='--', zorder=1)
+lx_pair = np.linspace(np.log(1e2), np.log(1e7), 600)
+bx2.plot(np.exp(saxs_master(lx_pair, SAXS_PAR[0], SAXS_PAR[1], SAXS_PAR[2])), master(np.exp(lx_pair), AMP, LXC, NEXP),
+         color='0.35', lw=LW_DATA, zorder=2)
+for run, (T, t, F, E) in series.items():
+    bx2.errorbar(I_OF_FIT[run], F[:, Q0], yerr=E[:, Q0], fmt=MARK[run], color=COLORS[run],
+                 ms=MS_SPARSE, mfc='none', mew=MEW, ls='none', elinewidth=LW_THIN,
+                 capsize=1.0, capthick=LW_THIN, zorder=3)
+    if T in HALF:
+        half_star(bx2, HALF[T][1], 0.5, run)
+bx2.set_xscale('log')
+bx2.set_xlim(1.7, 15.2)
+bx2.set_ylim(YLIM_F)
+bx2.set_xlabel(r'Low-$Q$ Intensity, $\bar{I}_{\mathrm{low}Q}$ (mm$^{-1}$)')
+bx2.set_ylabel(r'Fast Fraction, $f$')
+add_minor_grid(bx2)
+bx2.xaxis.set_major_locator(FixedLocator([2, 3, 5, 10]))
+bx2.xaxis.set_major_formatter(FixedFormatter(['2', '3', '5', '10']))
+bx2.xaxis.set_minor_locator(FixedLocator([4, 6, 7, 8, 9]))
+bx2.xaxis.set_minor_formatter(NullFormatter())
+label_panels([bx1, bx2])
+key_rows(fig4, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])], y=0.005)
+save_fig(fig4, os.path.join(HERE, 'Figure_Shared_Temperature_Scaling.pdf'))
+
+# ---- Figure 5 ------------------------------------------------------------------
+# Enthalpy barrier: gray band.  Transition enthalpy of one chain: purple, a hue
+# none of the four temperatures uses.
+T_LINE = np.linspace(28.1, 28.9, 50)
+HEAT_COLOR = hsv_colors([0.78])[0]
+BARRIER_COLOR = '0.2'
+BARRIER_FILL = (0.35, 0.35, 0.35, 0.4)
+T_TIP_BARRIER = 28.37
+T_TIP_HEAT = 28.20
+
+
+def slope_bands(ax, barrier, time_common):
+    """The two bands of slope through (T_COMMON, time_common): barrier is the
+    (lowest T_s, highest T_s) of the five Q bins."""
+    ax.fill_between(T_LINE, half_arrest_line(T_LINE, TS_HEAT_LO, time_common),
+                    half_arrest_line(T_LINE, TS_HEAT_HI, time_common),
+                    color=HEAT_COLOR, alpha=0.3, lw=0, zorder=1)
+    for ts in (TS_HEAT_LO, TS_HEAT_HI):
+        ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color=HEAT_COLOR, lw=LW_THIN, zorder=1)
+    ax.fill_between(T_LINE, half_arrest_line(T_LINE, barrier[0], time_common),
+                    half_arrest_line(T_LINE, barrier[1], time_common),
+                    color=BARRIER_FILL, lw=0, zorder=2)
+    for ts in barrier:
+        ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color=BARRIER_COLOR, lw=LW_THIN, zorder=3)
+
+
+def half_arrest_axes(ax, ylim):
+    """Axes of the time to half arrest against T."""
+    ax.set_yscale('log')
+    ax.set_xlim(28.1, 28.9)
+    ax.set_ylim(ylim)
+    ax.set_xlabel(r'$T$ (°C)')
+    ax.set_ylabel(r'Time to Half Arrest (s)')
+    add_minor_grid(ax)
+    ax.xaxis.set_major_locator(FixedLocator([28.25, 28.5, 28.75]))
+    ax.xaxis.set_major_formatter(FixedFormatter(['28.25', '28.50', '28.75']))
+    ax.xaxis.set_minor_locator(FixedLocator([28.125, 28.375, 28.625, 28.875]))
+    ax.xaxis.set_minor_formatter(NullFormatter())
+
+
+def barrier_label(ax, barrier, time_common, xytext):
+    """Label of the band for the enthalpy barrier, pointing at its middle, with
+    its range in MJ/mol."""
+    # dH = R T^2 / T_s in MJ/mol; the largest T_s gives the smallest barrier
+    dh_lo = R_GAS * T_MEAN**2 / barrier[1] / 1e6
+    dh_hi = R_GAS * T_MEAN**2 / barrier[0] / 1e6
+    tip = np.sqrt(half_arrest_line(T_TIP_BARRIER, barrier[0], time_common)
+                  * half_arrest_line(T_TIP_BARRIER, barrier[1], time_common))
+    ax.annotate(f'Enthalpy barrier\n{dh_lo:.1f}–{dh_hi:.1f} MJ/mol',
+                xy=(T_TIP_BARRIER, tip), xytext=xytext, ha='left', va='bottom', color=BARRIER_COLOR,
+                arrowprops=dict(arrowstyle='-|>', color=BARRIER_COLOR, lw=LW_THIN, mutation_scale=6,
+                                shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
+
+
+def heat_label(ax, time_common, xytext):
+    """Label of the band for the transition enthalpy of one chain, pointing at its middle."""
+    tip_heat = np.sqrt(half_arrest_line(T_TIP_HEAT, TS_HEAT_LO, time_common)
+                       * half_arrest_line(T_TIP_HEAT, TS_HEAT_HI, time_common))
+    ax.annotate(f'Transition enthalpy\nof one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol',
+                xy=(T_TIP_HEAT, tip_heat), xytext=xytext, ha='left', va='bottom', color=HEAT_COLOR,
+                arrowprops=dict(arrowstyle='-|>', color=HEAT_COLOR, lw=LW_THIN, mutation_scale=6,
+                                shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
+
+
+fig_b = plt.figure(figsize=(SINGLE_COL, 2.7))
+ax3 = fig_b.add_axes([0.165, 0.155, 0.805, 0.82])
+slope_bands(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON)
+for T in HALF_T:
+    half_star(ax3, T, HALF[T][0], run_of(T))
+half_arrest_axes(ax3, (3e2, 3e4))
+barrier_label(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON, (28.45, 8e3))
+heat_label(ax3, TIME_COMMON, (28.13, 4.2e2))
+save_fig(fig_b, os.path.join(HERE, 'Figure_Enthalpy_Barrier.pdf'))
+
+# ---- SI Fig. S11 ---------------------------------------------------------------
+# Figure 3 again for each of the four higher Q bins: f against t_w, then against
+# t~ with the T_s fitted to that bin alone, which is written in the panel.
+fig2 = plt.figure(figsize=(DOUBLE_COL, 4.9))
+gs2 = GridSpec(2, 4, figure=fig2, left=0.072, right=0.988, top=0.951, bottom=0.161,
+               wspace=0.42, hspace=0.45)
+raw_axes = []
+collapsed_axes = []
+for k in range(4):
+    qi = k + 1                        # the four higher Q bins
+    amp_bin, lxc_bin, n_bin, ts_bin = PAR_BIN[qi]
+    a_raw = fig2.add_subplot(gs2[0, k])
+    a_col = fig2.add_subplot(gs2[1, k])
+    raw_panel(a_raw, qi)
+    a_raw.set_xticks([0, 4000, 8000])  # five labels crowd these narrow panels
+    a_raw.set_title(q_label(QVALS[qi]), fontsize=plt.rcParams['font.size'])
+    for run, (T, t, F, E) in series.items():
+        a_col.errorbar(t * np.exp((T - T_REF) / ts_bin), F[:, qi], yerr=E[:, qi], fmt='o',
+                       color=COLORS[run], ms=MS, mfc='none', mew=MEW, ls='none',
+                       elinewidth=LW_THIN, capsize=1.0, capthick=LW_THIN, zorder=3)
+    xt = np.logspace(2.7, 5.0, 300)
+    a_col.plot(xt, master(xt, amp_bin, lxc_bin, n_bin), color='0.35', lw=LW_DATA, zorder=2)
+    a_col.set_xscale('log')
+    a_col.set_xlim(5e2, 1e5)
+    a_col.set_ylim(YLIM_F)
+    a_col.set_xlabel(r'$\tilde{t} = t_w\,\exp[(T-T_0)/T_s]$ (s)')
+    a_col.set_ylabel(r'Fast Fraction, $f$')
+    # two lines, so that the text stays left of the fall of the master curve
+    a_col.text(0.05, 0.06, f'$T_s$ = {TS_BIN[qi]:.3f}\n$\\pm$ {TS_BIN_ERR[qi]:.3f} K', transform=a_col.transAxes,
+               ha='left', va='bottom')
+    add_minor_grid(a_col)
+    raw_axes.append(a_raw)
+    collapsed_axes.append(a_col)
+label_panels(raw_axes + collapsed_axes)
+key_rows(fig2, [(T_TITLE, temperature_handles())], y=0.005)
+save_fig(fig2, os.path.join(HERE, 'Figure_Collapse_AllQ.pdf'))
