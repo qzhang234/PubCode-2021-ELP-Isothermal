@@ -109,46 +109,33 @@ POOL_F = np.array(pool_f)
 POOL_E = np.array(pool_e)
 
 
-# --- one master curve per Q bin, T_s free or held fixed -----------------------
+# --- one master curve per Q bin -----------------------------------------------
 def master(xs, A, lxc, n):
     """f of the master curve (Eq. 4 of the paper) at rescaled times xs (s)."""
     return A / (1.0 + (xs / np.exp(lxc)) ** n)
 
 
-def fit_bin(qi, ts_fixed=None):
+def fit_bin(qi):
     """Master-curve fit of bin qi with curve_fit, each f weighted by its uncertainty:
     (parameters, their one-standard-deviation uncertainties, chi^2, number of points).
-    The parameters are (A, ln t~_c, n, T_s), or (A, ln t~_c, n) with T_s held at
-    ts_fixed."""
+    The parameters are (A, ln t~_c, n, T_s)."""
     m = POOL_Q == QVALS[qi]
     x = np.vstack([POOL_T[m], POOL_T_W[m]])   # the x data: T (C) and t_w (s) of each point
     f = POOL_F[m]
     e = POOL_E[m]
 
-    # curve_fit calls these with x and each trial set of parameters; the second
-    # one reads ts_fixed from above
-    def model_ts_free(x, A, lxc, n, ts):
+    # curve_fit calls this with x and each trial set of parameters
+    def model(x, A, lxc, n, ts):
         T = x[0]
         t = x[1]
         return master(t * np.exp((T - T_REF) / ts), A, lxc, n)
 
-    def model_ts_held(x, A, lxc, n):
-        return model_ts_free(x, A, lxc, n, ts_fixed)
-
-    if ts_fixed is None:
-        p0 = [0.93, np.log(2e4), 3.5, 0.25]
-        lo = [0.5, 0.0, 0.3, 0.05]
-        hi = [1.3, 25.0, np.inf, 3.0]
-        p, cov = curve_fit(model_ts_free, x, f, p0=p0, sigma=e, absolute_sigma=False,
-                           bounds=(lo, hi), max_nfev=40000)
-        f_fit = model_ts_free(x, p[0], p[1], p[2], p[3])
-    else:
-        p0 = [0.93, np.log(2e4), 3.5]
-        lo = [0.5, 0.0, 0.3]
-        hi = [1.3, 25.0, np.inf]
-        p, cov = curve_fit(model_ts_held, x, f, p0=p0, sigma=e, absolute_sigma=False,
-                           bounds=(lo, hi), max_nfev=40000)
-        f_fit = model_ts_held(x, p[0], p[1], p[2])
+    p0 = [0.93, np.log(2e4), 3.5, 0.25]
+    lo = [0.5, 0.0, 0.3, 0.05]
+    hi = [1.3, 25.0, np.inf, 3.0]
+    p, cov = curve_fit(model, x, f, p0=p0, sigma=e, absolute_sigma=False,
+                       bounds=(lo, hi), max_nfev=40000)
+    f_fit = model(x, p[0], p[1], p[2], p[3])
     chi2 = float(np.sum(((f_fit - f) / e) ** 2))
     return p, np.sqrt(np.diag(cov)), chi2, len(f)
 
@@ -160,19 +147,16 @@ params, perr, CHI_Q0, N_Q0 = fit_bin(Q0)
 AMP, LXC, NEXP, TS = params
 AMP_UNC, LXC_UNC, NEXP_UNC, TS_UNC = perr
 XC_UNC = np.exp(LXC) * LXC_UNC                   # s, carried from the uncertainty of ln t~_c
-CHI_FLAT = fit_bin(Q0, ts_fixed=1e4)[2]          # the same curve without rescaling
 
 # SI Fig. S11: each bin on its own, with T_s free as in Figure 3b
 PAR_BIN = []                          # (A, ln t~_c, n, T_s) of each bin
 TS_BIN = []
 TS_BIN_ERR = []
-GAIN = []
 for qi in range(len(QI)):
-    p, perr, chi, n = fit_bin(qi)
+    p, perr = fit_bin(qi)[0:2]        # the parameters and their uncertainties
     PAR_BIN.append(p)
     TS_BIN.append(p[3])
     TS_BIN_ERR.append(perr[3])
-    GAIN.append(np.sqrt(fit_bin(qi, ts_fixed=1e4)[2] / chi))
 TS_BIN = np.array(TS_BIN)
 TS_BIN_ERR = np.array(TS_BIN_ERR)
 
@@ -181,17 +165,11 @@ print(f'\ncollapse at the lowest Q ({QVALS[Q0]:.5f} A^-1, {2 * np.pi / QVALS[Q0]
 print(f'   T_s = {TS:.3f} +/- {TS_UNC:.3f} K,  t~_c = {np.exp(LXC):.0f} +/- {XC_UNC:.0f} s, '
       f'n = {NEXP:.2f} +/- {NEXP_UNC:.2f}, A = {AMP:.3f} +/- {AMP_UNC:.3f} '
       f'(curve_fit, one s.d., covariance scaled by the reduced chi^2 {CHI_Q0 / (N_Q0 - 4):.0f})')
-residual_scaled = np.sqrt(CHI_Q0 / (N_Q0 - 4))
-residual_flat = np.sqrt(CHI_FLAT / (N_Q0 - 3))
-print(f'   residual {residual_scaled:.1f} fit uncertainties, against '
-      f'{residual_flat:.1f} without rescaling '
-      f'({residual_flat / residual_scaled:.1f}x better)')
 print(f'   rate ratio over 0.25 K: {np.exp(0.25 / TS):.1f}x; over 0.5 K: {np.exp(0.5 / TS):.1f}x')
 print('\nT_s collapsing each Q bin on its own:')
 for k in range(len(QI)):
     q = QVALS[k]
-    print(f'   Q = {q:.5f} A^-1 ({2 * np.pi / q / 10:4.0f} nm): T_s = {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f} K, '
-          f'residual {GAIN[k]:.1f}x better than unrescaled')
+    print(f'   Q = {q:.5f} A^-1 ({2 * np.pi / q / 10:4.0f} nm): T_s = {TS_BIN[k]:.3f} +/- {TS_BIN_ERR[k]:.3f} K')
 print(f'   per-bin T_s range {TS_BIN.min():.2f}-{TS_BIN.max():.2f} K')
 
 print('\nfirst group of each hold at the lowest Q, data - master curve:')
@@ -255,16 +233,13 @@ PLATEAU_CORR = SAXS_COV[0, 1] / np.sqrt(SAXS_COV[0, 0] * SAXS_COV[1, 1])
 SAXS_LX, SAXS_LY = saxs_log_points(TS, saxs)
 N_SAXS = len(SAXS_LY)
 SAXS_SCATTER = scatter_percent(SAXS_RSS, N_SAXS)         # %, about the master curve of Figure 4a
-SAXS_RSS_FLAT = fit_saxs(saxs, 1e4)[2]                   # the same curve without rescaling
-SAXS_SCATTER_FLAT = scatter_percent(SAXS_RSS_FLAT, N_SAXS)   # %
 print(f'\nSAXS band intensity ({BAND[0]}-{BAND[1]} A^-1), all {len(SAXS_LY)} hold groups on t_w exp[(T-T0)/T_s] '
       f'at the T_s of Figure 3b, {TS:.3f} K (Figure 4a):')
 print(f'   master curve I_inf/[1 + (t_I/t~)^m]: I_inf = {I_INF:.1f} +/- {I_INF_UNC:.1f} mm^-1, '
       f't_I = {T_I:.0f} +/- {T_I_UNC:.0f} s, m = {SAXS_PAR[2]:.2f} +/- {M_UNC:.2f} '
       f'(curve_fit, one s.d., covariance scaled by the scatter, T_s held)')
 print(f'   correlation of I_inf with t_I from the covariance {PLATEAU_CORR:.2f}')
-print(f'   the data scatter about it by {SAXS_SCATTER:.0f}% (rms), against {SAXS_SCATTER_FLAT:.0f}% when the '
-      f'same curve is fitted against t_w without rescaling')
+print(f'   the data scatter about it by {SAXS_SCATTER:.0f}% (rms)')
 
 # Figure 4b: the master curves of f and of the SAXS, paired at the same t~, give f against
 # the low-Q intensity with no further parameter.  Where that line passes f = 0.5:
@@ -308,7 +283,7 @@ EA_UNC = EA * TS_UNC / TS
 print(f'\nenthalpy barrier at T = {T_MEAN:.1f} K: dH = R T^2/T_s = {EA / (R_GAS * T_MEAN):.0f} '
       f'+/- {EA_UNC / (R_GAS * T_MEAN):.0f} k_B T = {EA / 1e6:.2f} +/- {EA_UNC / 1e6:.2f} MJ/mol')
 
-# With the transition-state prefactor nu = k_B T/h (Eyring) the slope is
+# With the Eyring prefactor nu = k_B T/h the slope is
 # (dH + RT)/(R T^2), so the enthalpy barrier is RT smaller.
 DH_ACT = EA - R_GAS * T_MEAN
 print(f'   with the prefactor k_B T/h: dH = R T^2/T_s - RT = {DH_ACT / 1e6:.2f} MJ/mol')
@@ -610,13 +585,12 @@ key_rows(fig4, [(T_TITLE, temperature_handles(MARK, MS_SPARSE) + [STAR_HANDLE])]
 save_fig(fig4, os.path.join(HERE, 'Figure_Shared_Temperature_Scaling.pdf'))
 
 # ---- Figure 5 ------------------------------------------------------------------
-# Enthalpy barrier: gray band.  Transition enthalpy of one chain: purple, a hue
-# none of the four temperatures uses.
+# Enthalpy barrier: teal band.  Transition enthalpy of one chain: purple band.
+# Neither hue is used for a temperature, and both are dark enough for lettering.
 T_LINE = np.linspace(28.1, 28.9, 50)
 HEAT_COLOR = hsv_colors([0.78])[0]
-BARRIER_COLOR = '0.2'
-BARRIER_FILL = (0.35, 0.35, 0.35, 0.4)
-T_TIP_BARRIER = 28.37
+BARRIER_COLOR = hsv_colors([0.50], min_contrast=4.5)[0]
+T_TIP_BARRIER = 28.30
 T_TIP_HEAT = 28.20
 
 
@@ -630,7 +604,7 @@ def slope_bands(ax, barrier, time_common):
         ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color=HEAT_COLOR, lw=LW_THIN, zorder=1)
     ax.fill_between(T_LINE, half_arrest_line(T_LINE, barrier[0], time_common),
                     half_arrest_line(T_LINE, barrier[1], time_common),
-                    color=BARRIER_FILL, lw=0, zorder=2)
+                    color=BARRIER_COLOR, alpha=0.3, lw=0, zorder=2)
     for ts in barrier:
         ax.plot(T_LINE, half_arrest_line(T_LINE, ts, time_common), color=BARRIER_COLOR, lw=LW_THIN, zorder=3)
 
@@ -657,17 +631,18 @@ def barrier_label(ax, barrier, time_common, xytext):
     dh_hi = R_GAS * T_MEAN**2 / barrier[0] / 1e6
     tip = np.sqrt(half_arrest_line(T_TIP_BARRIER, barrier[0], time_common)
                   * half_arrest_line(T_TIP_BARRIER, barrier[1], time_common))
-    ax.annotate(f'Enthalpy barrier\n{dh_lo:.1f}–{dh_hi:.1f} MJ/mol',
+    ax.annotate('Enthalpy barrier\n' + rf'$\Delta H^{{\ddagger}}$ = {dh_lo:.1f}–{dh_hi:.1f} MJ/mol',
                 xy=(T_TIP_BARRIER, tip), xytext=xytext, ha='left', va='bottom', color=BARRIER_COLOR,
                 arrowprops=dict(arrowstyle='-|>', color=BARRIER_COLOR, lw=LW_THIN, mutation_scale=6,
-                                shrinkA=1, shrinkB=1, relpos=(0.0, 0.0)))
+                                shrinkA=1, shrinkB=1, relpos=(0.45, 0.0)))
 
 
 def heat_label(ax, time_common, xytext):
     """Label of the band for the transition enthalpy of one chain, pointing at its middle."""
     tip_heat = np.sqrt(half_arrest_line(T_TIP_HEAT, TS_HEAT_LO, time_common)
                        * half_arrest_line(T_TIP_HEAT, TS_HEAT_HI, time_common))
-    ax.annotate(f'Transition enthalpy\nof one chain\n{DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol',
+    ax.annotate('Transition enthalpy\nof one chain\n'
+                + rf'$\Delta H_{{\mathrm{{t}}}}$ = {DH_CHAIN_LO / 1e6:.2f}–{DH_CHAIN_HI / 1e6:.2f} MJ/mol',
                 xy=(T_TIP_HEAT, tip_heat), xytext=xytext, ha='left', va='bottom', color=HEAT_COLOR,
                 arrowprops=dict(arrowstyle='-|>', color=HEAT_COLOR, lw=LW_THIN, mutation_scale=6,
                                 shrinkA=1, shrinkB=1, relpos=(0.15, 1.0)))
@@ -679,8 +654,51 @@ slope_bands(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON)
 for T in HALF_T:
     half_star(ax3, T, HALF[T][0], run_of(T))
 half_arrest_axes(ax3, (3e2, 3e4))
-barrier_label(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON, (28.45, 8e3))
+barrier_label(ax3, (TS_BAND_LO, TS_BAND_HI), TIME_COMMON, (28.125, 1.25e4))
 heat_label(ax3, TIME_COMMON, (28.13, 4.2e2))
+
+# Inset: what the two bands compare, on a schematic curve of the enthalpy H along
+# the step that paces arrest (not to scale).  D is the dissolved state, the double
+# dagger the activated state at the top of the barrier and A the assembled state.
+# The curve is one parabola at each state, all three of the same curvature, so that
+# each well and the top of the barrier are mirror-symmetric.  Neighbouring parabolas
+# meet halfway between two states, where their heights and slopes match.
+inset = fig_b.add_axes([0.55, 0.585, 0.41, 0.38])
+inset.set_xlim(0, 1)
+inset.set_ylim(0, 1)
+inset.set_xticks([])
+inset.set_yticks([])
+H_D = 0.13                             # level of the dissolved state (fraction of the inset height)
+H_TOP = 0.80                           # level of the activated state
+H_A = 0.40                             # level of the assembled state
+X_D = 0.26                             # position of the dissolved state (fraction of the inset width)
+STEP_UP = 0.27                         # from D to the activated state
+STEP_DOWN = STEP_UP * np.sqrt((H_TOP - H_A) / (H_TOP - H_D))   # from the activated state to A
+X_TOP = X_D + STEP_UP
+X_A = X_TOP + STEP_DOWN
+CURVATURE = 2 * (H_TOP - H_D) / STEP_UP**2
+x_curve = np.linspace(X_D - STEP_UP / 2, X_A + STEP_DOWN / 2, 400)
+h_curve = np.where(x_curve < X_D + STEP_UP / 2, H_D + CURVATURE * (x_curve - X_D)**2,
+                   np.where(x_curve < X_TOP + STEP_DOWN / 2, H_TOP - CURVATURE * (x_curve - X_TOP)**2,
+                            H_A + CURVATURE * (x_curve - X_A)**2))
+inset.plot(x_curve, h_curve, color='k', lw=LW_DATA, zorder=3)
+# the level of D, carried across as the reference of both arrows
+inset.plot([X_D - STEP_UP / 2, 0.965], [H_D, H_D], color='0.45', lw=LW_THIN, ls=(0, (3, 2)), zorder=1)
+inset.annotate('', xy=(X_TOP, H_TOP), xytext=(X_TOP, H_D), zorder=4,
+               arrowprops=dict(arrowstyle='<|-|>', color=BARRIER_COLOR, lw=LW_THIN, mutation_scale=5,
+                               shrinkA=0, shrinkB=0))
+inset.annotate('', xy=(X_A, H_A), xytext=(X_A, H_D), zorder=4,
+               arrowprops=dict(arrowstyle='<|-|>', color=HEAT_COLOR, lw=LW_THIN, mutation_scale=5,
+                               shrinkA=0, shrinkB=0))
+inset.text(X_TOP + 0.023, 0.27, r'$\Delta H^{\ddagger}$', ha='left', va='center', color=BARRIER_COLOR)
+inset.text(X_A + 0.023, 0.265, r'$\Delta H_{\mathrm{t}}$', ha='left', va='center', color=HEAT_COLOR)
+inset.text(X_D, H_D + 0.17, 'D', ha='center', va='bottom')
+inset.text(X_TOP, H_TOP + 0.03, r'$\ddagger$', ha='center', va='bottom')
+inset.text(X_A, H_A + 0.105, 'A', ha='center', va='bottom')
+# the vertical direction of the inset is enthalpy
+inset.annotate('', xy=(0.055, 0.95), xytext=(0.055, 0.06),
+               arrowprops=dict(arrowstyle='-|>', color='k', lw=LW_THIN, mutation_scale=5, shrinkA=0, shrinkB=0))
+inset.text(0.085, 0.945, r'$H$', ha='left', va='top')
 save_fig(fig_b, os.path.join(HERE, 'Figure_Enthalpy_Barrier.pdf'))
 
 # ---- SI Fig. S11 ---------------------------------------------------------------

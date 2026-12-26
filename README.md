@@ -5,7 +5,7 @@ the analysis code that turns it into every data-derived figure, the
 beamline-side code that produced the reduced data, and the LaTeX sources for
 the manuscript and the Supplementary Information.
 
-The measurement is small-angle X-ray photon correlation spectroscopy (SA-XPCS)
+The measurement is small-angle X-ray photon correlation spectroscopy (SAXPCS)
 at APS beamline **8-ID-I**, October 2021 (beamtime 2021-3): four loadings of
 the elastin-like polypeptide (VPAVG)30 held at 28.00, 28.25, 28.50 and
 28.75 °C. Correlating the detector frames gives the fast and arrested
@@ -22,8 +22,8 @@ make clean      # remove LaTeX aux files, keep the PDFs
 ```
 
 This file is the map of the repository and an outline of the analysis. The
-reason for each analysis choice, and how the committed data were produced from
-the raw frames, are in [`analysis/README.md`](analysis/README.md).
+settings of each step, and how the committed data were produced from the raw
+frames, are in [`analysis/README.md`](analysis/README.md).
 
 ## The analysis in brief
 
@@ -57,49 +57,19 @@ manuscript/*.tex and the figures above --> make papers --> manuscript/build/*.pd
 
 ### Flow of the analysis
 
-1. **Groups of acquisitions** (`reduce_babnigg202110.py`, beamline side). Each
-   acquisition is correlated on its own, which gives its I(Q) and, in every Q
-   bin, its g2 with an uncertainty. Consecutive acquisitions are averaged in
-   groups of 100, about 10 min, after two outlier cuts that leave 77 to 91 of
-   the 100. One group is one t_w, and its file holds both the I(Q) and the g2,
-   so the SAXS and the dynamics of a group come from the same acquisitions.
-   The four isothermal experiments give 38 groups.
-2. **Speckle contrast** (`contrast_2021-3.py`; Supplementary Fig. 4). g2 of a
-   static standard is flat at 1 + beta. A constant fitted to g2 in each Q bin,
-   then a constant fitted to the beta of nine Q bins, gives
-   beta = 0.1413 +/- 0.0004. beta is held fixed in every fit of step 3.
-3. **Correlation functions, Eq. 2** (`fit_seeded()` in `xpcs_fit.py`; Fig. 2).
-   One fit per group: g2 of the five lowest Q bins, 0.00359-0.00756 A^-1,
-   fitted together and weighted by its uncertainty. f and tau_slow are free in
-   each Q bin; D0, p_fast and p_slow are shared by the five bins. This gives
-   f(Q, t_w) with its uncertainty for 34 groups. The other four (the first
-   three at 28.00 °C and the first at 28.25 °C) are not fitted: their
-   scattering is still too weak for g2.
-4. **Master curve of the arrest, Eqs. 3 and 4** (`arrest_vs_temperature.py`;
-   Fig. 3b). One fit to f at the lowest Q of the 34 groups, all four
-   temperatures together, weighted by the uncertainty of f, with f_0, n, t~_c
-   and T_s free: T_s = 0.251 +/- 0.006 K. Each of the four higher Q bins,
-   fitted the same way on its own, gives T_s between 0.251 and 0.262 K
-   (Supplementary Fig. 11). These values are a check and are not averaged into
-   the quoted T_s.
-5. **Low-Q intensity, Eqs. 5 and 6** (same script; Fig. 4). Ibar_lowQ is the
-   mean of the absolute, background-subtracted I(Q) of a group over
-   0.004-0.008 A^-1. Eq. 5 is fitted to ln Ibar_lowQ of all 38 groups,
-   unweighted, with T_s held at the value of step 4, so the fit tests whether
-   the temperature scaling of the arrest also describes the assembly. The line
-   of Fig. 4b is Eq. 6 with the parameters of steps 4 and 5; it is not fitted.
-6. **Enthalpy barrier, Eq. 10** (same script; Fig. 5). dH = R T^2/T_s at the
-   mean temperature, 301.5 K, gives 3.01 +/- 0.07 MJ/mol. The gray band of
-   Fig. 5 is wider than this uncertainty: it spans the T_s of the five Q bins
-   of step 4 with their uncertainties, 2.8-3.1 MJ/mol.
+1. Consecutive acquisitions are averaged in groups of 100 after two outlier
+   cuts. One group is one t_w and gives both I(Q) and g2.
+2. The speckle contrast beta is measured on a static standard and held fixed.
+3. Eq. 2 is fitted to g2 of each group at the five lowest Q bins, which gives
+   the fast fraction f.
+4. One master curve (Eqs. 3 and 4) is fitted to f at all four temperatures,
+   which gives the scaling temperature T_s.
+5. The master curve of the low-Q intensity (Eq. 5) is fitted with T_s held at
+   that value.
+6. T_s gives the enthalpy barrier (Eq. 10).
 
-**Fits and uncertainties.** Every fit is a least-squares fit with
-`scipy.optimize.curve_fit` and `absolute_sigma=False`, so each quoted
-uncertainty is one standard deviation from the covariance matrix multiplied by
-the reduced chi^2 of the fit. Uncertainties are propagated along one chain:
-g2 -> f -> T_s -> dH. Not propagated: the uncertainty of beta (0.3%) into the
-fits of g2, and the uncertainty of T_s into the fit of step 5. I(Q) and
-Ibar_lowQ have no error bars.
+Every fit is a least-squares fit with `scipy.optimize.curve_fit`. The settings
+of each step are in [`analysis/README.md`](analysis/README.md).
 
 ## Which code makes which figure
 
@@ -134,7 +104,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 
 | Script | Prints | Run by |
 |---|---|---|
-| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2, in the Methods and in Supplementary Note 3 | `make figures` |
+| `analysis/SAXPCS_8id/temperature_series_2021-3.py` | the numbers quoted with Fig. 2 and in Supplementary Note 3 | `make figures` |
 | `analysis/SAXPCS_8id/arrest_vs_temperature.py` | T_s and the master curves, the half-arrest times, the enthalpy barrier and its comparison with published calorimetry (Supplementary Note 5, Supplementary Table 1) | `make figures` |
 | `analysis/SAXPCS_8id/contrast_2021-3.py` | the speckle contrast and its uncertainty (Supplementary Note 2.3) | `make figures` |
 | `analysis/Rad_Dam_Check/g2_SAXPCS_Rad_Cali.py` | the fluxes and ratios quoted with Supplementary Fig. 3 | `make figures` |
@@ -147,7 +117,7 @@ Some numbers in the text come from scripts that print them rather than draw:
 ├── Makefile              the whole build: figures, the three PDFs, make check
 ├── README.md             this file
 ├── analysis/
-│   ├── README.md         the reason for each analysis choice; how the committed data were produced
+│   ├── README.md         the settings of each analysis step; how the committed data were produced
 │   ├── environment.yml   the conda environment env-2021-LLDP, matplotlib pinned
 │   ├── common/
 │   │   ├── figure_style.py  house figure style: column widths, 8 pt Arial, line widths, save_fig()

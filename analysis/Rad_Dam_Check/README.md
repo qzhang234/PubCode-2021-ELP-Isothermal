@@ -1,6 +1,6 @@
 # Radiation-damage / flux-dependence control
 
-Generates Supplementary Fig. 3, the flux-control figure (file `Figure_Flux_Control.pdf`): SAXS and SA-XPCS of a diluted (VPAVG)30 sample
+Generates Supplementary Fig. 3, the flux-control figure (file `Figure_Flux_Control.pdf`): SAXS and SAXPCS of a diluted (VPAVG)30 sample
 (H06, 20 mg/mL, held at 33.0 °C) measured at four attenuator settings after the
 APS Upgrade, with the beam focused to 10 x 10 um^2 as in the main experiment. If the reported dynamics were a radiation-damage artifact, the
 correlation functions would change systematically with flux; they do not.

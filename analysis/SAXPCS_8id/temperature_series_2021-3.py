@@ -358,8 +358,8 @@ for h, (run, sample, target) in RUNS.items():
             label_panels(axq, dx=-14, start=3)   # no y tick labels to clear there
 
         # (a) SAXS, from the lowest fitted Q bin outward (analysis/README.md): the 6 C reference,
-        # the ~20 C reference and every group at the target.  Circles: g2 was fitted;
-        # triangles: too noisy to fit, shown in (a) only.
+        # the ~20 C reference and every group at the target, fitted or not.  The key lists
+        # the groups whose g2 is drawn in (b) and (d)-(g) and the groups too noisy to fit.
         key = []
         q6, I6 = abs_iq(ref_file(h))
         m = (I6 > 0) & (q6 >= Q_LOWEST_FIT)
@@ -374,17 +374,13 @@ for h, (run, sample, target) in RUNS.items():
         for k in range(len(hold_files[h])):
             fp = hold_files[h][k]
             c = time_color(hold_tw[k], t_lo, t_hi)
-            if fp in fitted_files:
-                mk = 'o'
-            else:
-                mk = '^'
             q, I = abs_iq(fp)
             m = (I > 0) & (q >= Q_LOWEST_FIT)
-            ax1.plot(q[m], I[m], mk, color=c, ms=MS, mfc='none', mew=MEW)
+            ax1.plot(q[m], I[m], 'o', color=c, ms=MS, mfc='none', mew=MEW)
             lo = min(lo, I[m].min())
             hi = max(hi, I[m].max())
             if fp in shown_files or fp not in fitted_files:
-                key.append(Line2D([], [], marker=mk, ls='none', color=c, ms=MS, mfc='none',
+                key.append(Line2D([], [], marker='o', ls='none', color=c, ms=MS, mfc='none',
                                   mew=MEW, label=f'{hold_tw[k]:.0f}'))
         ax1.set_xscale('log')
         ax1.set_yscale('log')
@@ -407,7 +403,7 @@ for h, (run, sample, target) in RUNS.items():
         ax1.set_ylabel(r'$I(Q)$ (mm$^{-1}$)')
         add_minor_grid(ax1)
 
-        # (b) and (d)-(g): g2 with the fits
+        # (b) and (d)-(g): g2 with the fits, each Q bin with its marker of (c) and of the key
         g2_panels = [(ax2, 0)]
         for k in range(len(axq)):
             g2_panels.append((axq[k], k + 1))
@@ -415,7 +411,7 @@ for h, (run, sample, target) in RUNS.items():
             for r in shown:
                 c = time_color(r['tw'], t_lo, t_hi)
                 m = r['tau'] > 0
-                ax.errorbar(r['tau'][m], r['g2'][m, qi], yerr=r['g2e'][m, qi], fmt='o', color=c,
+                ax.errorbar(r['tau'][m], r['g2'][m, qi], yerr=r['g2e'][m, qi], fmt=Q_MARKERS[qi], color=c,
                             mfc='none', ms=MS - 0.5, mew=LW_THIN, capsize=1.0, elinewidth=LW_THIN,
                             capthick=LW_THIN, alpha=0.75, zorder=2)
                 fit = r['fit']
